@@ -204,8 +204,10 @@
       }
       .view-title { font-size: 20px; font-weight: 700; margin: .8rem 0 0; }
       .empty-note { margin-top: 1.5rem; font-size: 14px; line-height: 1.65; color: var(--dim); }
-      /* ---------- iPad and wider: reading text 1.5x (iPhone sizes unchanged) ---------- */
-      @media (min-width: 768px) {
+      /* ---------- iPad and wider: reading text 1.5x (iPhone sizes unchanged) ----------
+         iPad mini portrait is 744px wide, below 768px, so the second clause
+         catches it (tall screens only, so iPhones in landscape stay small). ---------- */
+      @media (min-width: 768px), (min-width: 700px) and (min-height: 800px) {
         .body-tokens .hz { font-size: 31.5px; }
         .body-tokens .py { font-size: 15px; }
         .title-tokens .hz { font-size: 43.5px; }
