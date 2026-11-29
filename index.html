@@ -177,11 +177,16 @@
       .gen-steps .s-time { display: block; font-size: 12px; color: var(--dim); margin-top: 1px; }
       .gen-steps .s-dur { font-size: 12px; color: var(--dim); padding-top: 2px; white-space: nowrap; }
       .gen-empty { font-size: 14px; line-height: 1.65; color: var(--dim); margin: 0; }
-      .nw-row { display: flex; align-items: baseline; gap: .6rem; width: 100%; padding: .45rem 0; border-bottom: 1px solid var(--border); text-align: left; background: none; }
+      /* New-words rows: two lines per word, so nothing ever squeezes onto
+         one line. Line 1: hanzi + pinyin + HSK 5 chip (chip wraps below if
+         the line is full). Line 2: Vietnamese meaning, full width, wraps. */
+      .nw-row { display: block; width: 100%; padding: .6rem 0; border-bottom: 1px solid var(--border); text-align: left; background: none; }
       .nw-row:last-child { border-bottom: none; }
-      .nw-row .nw-w { font-size: 17px; white-space: nowrap; }
-      .nw-row .nw-py { font-size: 12px; color: var(--dim); white-space: nowrap; }
-      .nw-row .nw-vi { flex: 1; min-width: 0; font-size: 14px; }
+      .nw-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .6rem; }
+      .nw-row .nw-w { font-size: 18px; }
+      .nw-row .nw-py { font-size: 13px; color: var(--dim); }
+      .nw-row .nw-lv { margin-left: auto; flex-shrink: 0; }
+      .nw-row .nw-vi { display: block; margin-top: .2rem; font-size: 14px; line-height: 1.55; overflow-wrap: break-word; }
 
       /* ---------- word sheet ---------- */
       .sheet-root { position: fixed; inset: 0; z-index: 50; }
@@ -827,10 +832,12 @@
         list.forEach(function (t) {
           var row = el("button", "nw-row");
           row.type = "button";
-          row.appendChild(el("span", "nw-w font-zh", t.w));
-          row.appendChild(el("span", "nw-py", t.py || ""));
+          var top = el("span", "nw-top");
+          top.appendChild(el("span", "nw-w font-zh", t.w));
+          top.appendChild(el("span", "nw-py", t.py || ""));
+          top.appendChild(el("span", "chip lvl5 nw-lv", "HSK 5"));
+          row.appendChild(top);
           row.appendChild(el("span", "nw-vi", t.vi || ""));
-          row.appendChild(el("span", "chip lvl5", "HSK 5"));
           row.addEventListener("click", function () { openSheet(t); });
           body.appendChild(row);
         });
