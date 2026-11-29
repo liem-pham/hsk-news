@@ -248,7 +248,7 @@
         <div class="reader-bar">
           <button type="button" class="back-btn" id="btn-back">← Tất cả bài</button>
           <span class="toggle-group">
-            <button type="button" class="toggle-btn" id="toggle-pinyin" aria-pressed="true">Pinyin</button>
+            <button type="button" class="toggle-btn" id="toggle-pinyin" aria-pressed="false">Pinyin</button>
             <button type="button" class="toggle-btn" id="toggle-vi" aria-pressed="false">Nghĩa</button>
           </span>
         </div>
@@ -476,7 +476,7 @@
 
       /* ---------------- reader state ---------------- */
       var article = null;         // full article row
-      var showPinyin = true;
+      var showPinyin = false;
       var showVi = false;         // Nghĩa starts hidden on every open
       var selectedToken = null;
 
@@ -677,7 +677,7 @@
         currentArticleId = id;
         var my = ++openToken;
         selectedToken = null;
-        showPinyin = true;
+        showPinyin = false;   // Pinyin starts hidden on every open (default off since 2026-11-29)
         showVi = false;   // Nghĩa starts hidden on every open
         syncToggles();
         $("reader-loading").hidden = false;
