@@ -777,6 +777,23 @@
       // Distinct HSK 5 tokens in this article, in order of first appearance.
       // HSK 5 is the new level for an HSK 4 reader, and the HSK 5 ramp caps
       // distinct new HSK 5 words per article, so this is the preview list.
+      // Only genuinely hard words stay: a phrase that merely contains an
+      // HSK 5 sub-word but splits fully into HSK 1-4 words (e.g. 两个人 via
+      // 个人) is easy and dropped. An exact HSK 5 word always stays.
+      function segmentableEasy(w) {
+        if (typeof HSK_LEVELS === "undefined") return false;
+        var n = w.length, ok = [], i, len;
+        for (i = 0; i <= n; i++) ok.push(false);
+        ok[0] = true;
+        for (i = 0; i < n; i++) {
+          if (!ok[i]) continue;
+          for (len = n - i; len >= 1; len--) {
+            var lv = HSK_LEVELS[w.slice(i, i + len)];
+            if (lv && lv <= 4) ok[i + len] = true;
+          }
+        }
+        return ok[n];
+      }
       var nwOpen = false;
       $("nw-head").addEventListener("click", function () {
         nwOpen = !nwOpen;
@@ -799,6 +816,7 @@
             if (!w || seen[w] || !t.vi || !t.vi.trim()) return;
             var hsk = hskLevelOf(w);
             if (!hsk || hsk.level !== 5) return;
+            if (hsk.word !== w && segmentableEasy(w)) return;
             seen[w] = true;
             list.push(t);
           });
