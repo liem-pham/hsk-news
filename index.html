@@ -322,6 +322,7 @@
           <dl>
             <div class="row"><dt>Nghĩa Việt</dt><dd id="sheet-vi"></dd></div>
             <div class="row"><dt>Hán-Việt</dt><dd id="sheet-hv"></dd></div>
+            <div class="row"><dt>Cấp độ HSK</dt><dd id="sheet-hsk"></dd></div>
           </dl>
         </div>
         <p class="no-gloss" id="sheet-nogloss" hidden>Cụm này chưa có chú giải sẵn trong bài.</p>
@@ -329,6 +330,7 @@
       </div>
     </div>
 
+    <script src="hsk-levels.js"></script>
     <script>
     (function () {
       "use strict";
@@ -633,12 +635,32 @@
       }
 
       /* ---------------- word sheet ---------------- */
+      // HSK level of a tapped word (HSK_LEVELS from hsk-levels.js).
+      // Exact match first; else the longest HSK word (2+ chars) inside the
+      // phrase, so a compound phrase still shows the level of its key word.
+      function hskLevelOf(w) {
+        if (!w || typeof HSK_LEVELS === "undefined") return null;
+        var lv = HSK_LEVELS[w];
+        if (lv) return { level: lv, word: w };
+        var best = null;
+        for (var len = w.length; len >= 2; len--) {
+          for (var i = 0; i + len <= w.length; i++) {
+            var sub = w.slice(i, i + len);
+            var l2 = HSK_LEVELS[sub];
+            if (l2 && (!best || l2 > best.level)) best = { level: l2, word: sub };
+          }
+          if (best) return best;
+        }
+        return null;
+      }
       function openSheet(token) {
         selectedToken = token;
         renderTokens();
         $("sheet-kind").textContent = [...token.w].length > 1 ? "Cụm từ" : "Từ đơn";
         $("sheet-word").textContent = token.w;
         $("sheet-py").textContent = token.py || "";
+        var hsk = hskLevelOf(token.w);
+        $("sheet-hsk").textContent = hsk ? (hsk.word === token.w ? "HSK " + hsk.level : "HSK " + hsk.level + " · từ “" + hsk.word + "”") : "Ngoài HSK 1–6";
         var hasGloss = !!(token.vi && token.vi.trim());
         $("sheet-gloss").hidden = !hasGloss;
         $("sheet-nogloss").hidden = hasGloss;
