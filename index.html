@@ -143,6 +143,22 @@
       .source-link { font-size: 15px; text-decoration: underline; text-underline-offset: 2px; word-break: break-word; }
 
       .gen-card { margin-top: 2rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+      /* ---------- quiz hiểu bài ---------- */
+      #quiz-section { margin-top: 2rem; }
+      .quiz-title { margin: 0 0 .8rem; font-size: 20px; }
+      .quiz-q { margin-bottom: 1.2rem; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+      .quiz-question { font-size: 19px; line-height: 1.7; margin-bottom: .7rem; }
+      .quiz-opt { display: block; width: 100%; text-align: left; margin: .35rem 0; padding: .6rem .8rem; font-size: 17px; line-height: 1.6; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: inherit; cursor: pointer; }
+      .quiz-opt.picked { border-color: var(--accent, #f97316); background: rgba(249, 115, 22, .08); }
+      .quiz-opt.correct { border-color: rgba(22, 163, 74, .5); background: rgba(22, 163, 74, .12); }
+      .quiz-opt.wrong { border-color: rgba(220, 38, 38, .5); background: rgba(220, 38, 38, .12); }
+      .quiz-opt:disabled { cursor: default; opacity: .9; }
+      .quiz-result { margin-top: .6rem; font-weight: 600; }
+      .quiz-expl { margin-top: .35rem; font-size: 15px; line-height: 1.7; color: var(--dim); }
+      .quiz-actions { margin-top: 1rem; }
+      .quiz-check { padding: .6rem 1.4rem; font-size: 16px; border: none; border-radius: 10px; background: #f97316; color: #fff; cursor: pointer; }
+      .quiz-check:disabled { opacity: .45; cursor: default; }
+      .quiz-score { margin-bottom: 1rem; font-size: 18px; font-weight: 700; }
       .gen-head { display: flex; width: 100%; align-items: center; gap: .8rem; padding: .8rem 1rem; text-align: left; }
       .gen-head .t { flex: 1; font-size: 14px; font-weight: 600; }
       .gen-head .total { font-size: 12px; color: var(--dim); }
@@ -216,6 +232,9 @@
         .title-tokens .py { font-size: 16.5px; }
         .sent-vi { font-size: 22.5px; }
         .title-vi { font-size: 25.5px; }
+        .quiz-question { font-size: 28.5px; }
+        .quiz-opt { font-size: 25.5px; }
+        .quiz-expl { font-size: 22.5px; }
       }
       [hidden] { display: none !important; }
     </style>
@@ -278,6 +297,11 @@
           <div class="section-divider">
             <p class="source-line">Bài gốc trên <span id="r-source-name"></span>:</p>
             <a class="source-link font-zh" id="r-source-link" href="#" target="_blank" rel="noreferrer"></a>
+          </div>
+
+          <div id="quiz-section" hidden>
+            <h2 class="quiz-title">Quiz hiểu bài</h2>
+            <div id="quiz-body"></div>
           </div>
 
           <div class="gen-card">
@@ -750,6 +774,77 @@
 
       /* ---------------- open article ---------------- */
       var openToken = 0;
+      /* ---------------- quiz hiểu bài ---------------- */
+      var quizData = null, quizPicked = [], quizChecked = false, quizToken = 0;
+      function loadQuiz(id) {
+        var my = ++quizToken;
+        quizData = null; quizPicked = []; quizChecked = false;
+        $("quiz-section").hidden = true;
+        $("quiz-body").innerHTML = "";
+        sbFetch("/rest/v1/quizzes?select=questions&article_id=eq." + id).then(function (rows) {
+          if (my !== quizToken) return;
+          if (!rows || !rows.length || !rows[0].questions || !rows[0].questions.length) return;
+          quizData = rows[0].questions;
+          quizPicked = quizData.map(function () { return -1; });
+          renderQuiz();
+          $("quiz-section").hidden = false;
+        }).catch(function () { /* no quiz yet: section stays hidden */ });
+      }
+      function renderQuiz() {
+        var body = $("quiz-body");
+        body.innerHTML = "";
+        quizData.forEach(function (q, qi) {
+          var block = el("div", "quiz-q");
+          block.appendChild(el("div", "quiz-question font-zh", (qi + 1) + ". " + q.question));
+          (q.options || []).forEach(function (opt, oi) {
+            var b = el("button", "quiz-opt font-zh", opt);
+            b.type = "button";
+            if (quizPicked[qi] === oi) b.classList.add("picked");
+            if (quizChecked) {
+              b.disabled = true;
+              if (oi === q.answerIndex) b.classList.add("correct");
+              else if (quizPicked[qi] === oi) b.classList.add("wrong");
+            }
+            b.addEventListener("click", function () {
+              if (quizChecked) return;
+              quizPicked[qi] = oi;
+              renderQuiz();
+            });
+            block.appendChild(b);
+          });
+          if (quizChecked) {
+            var ok = quizPicked[qi] === q.answerIndex;
+            block.appendChild(el("div", "quiz-result", ok ? "✓ Đúng" : "✗ Sai — đáp án đúng: " + q.options[q.answerIndex]));
+            if (q.explanationVi) block.appendChild(el("div", "quiz-expl", q.explanationVi));
+          }
+          body.appendChild(block);
+        });
+        var actions = el("div", "quiz-actions");
+        if (!quizChecked) {
+          var check = el("button", "quiz-check", "Kiểm tra");
+          check.type = "button";
+          check.disabled = quizPicked.some(function (p) { return p < 0; });
+          check.addEventListener("click", function () {
+            quizChecked = true;
+            renderQuiz();
+            var n = quizData.filter(function (q, i) { return quizPicked[i] === q.answerIndex; }).length;
+            var score = el("div", "quiz-score", "Bạn đúng " + n + "/" + quizData.length + " câu.");
+            $("quiz-body").insertBefore(score, $("quiz-body").firstChild);
+            window.scrollTo({ top: $("quiz-section").offsetTop - 12, behavior: "smooth" });
+          });
+          actions.appendChild(check);
+        } else {
+          var retry = el("button", "quiz-check", "Làm lại");
+          retry.type = "button";
+          retry.addEventListener("click", function () {
+            quizPicked = quizData.map(function () { return -1; });
+            quizChecked = false;
+            renderQuiz();
+          });
+          actions.appendChild(retry);
+        }
+        body.appendChild(actions);
+      }
       function openArticle(id) {
         currentArticleId = id;
         var my = ++openToken;
@@ -784,6 +879,7 @@
           link.href = article.source_url || "#";
           renderTokens();
           renderGeneration();
+          loadQuiz(article.id);
         }).catch(function () {
           if (my !== openToken) return;
           $("reader-loading").hidden = true;
