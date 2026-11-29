@@ -83,6 +83,8 @@
         background: var(--accent); color: #fff; font-size: 11px; font-weight: 600;
       }
       .chip.cached { background: var(--gold); }
+      .chip.lvl5 { background: var(--text); color: var(--bg); }
+      .level-filter { display: flex; gap: .4rem; margin: .7rem 0 0; }
       .article-title-zh { display: block; margin-top: .45rem; font-size: 21px; line-height: 1.5; font-weight: 700; color: var(--text); }
       .article-title-vi { display: block; margin-top: .3rem; font-size: 14px; line-height: 1.55; color: var(--dim); }
 
@@ -223,13 +225,18 @@
       <!-- HOME -->
       <section id="view-home">
         <div class="topbar">
-          <span class="brand">Đọc báo tiếng Trung · <b>HSK 4</b></span>
+          <span class="brand">Đọc báo tiếng Trung · <b>HSK 4 · HSK 5</b></span>
           <span class="spacer"></span>
           <button type="button" class="pill-btn" id="btn-saved-home">Từ đã lưu (<span id="saved-count">0</span>)</button>
         </div>
         <div class="home-head">
           <h1>Bài đọc mới nhất</h1>
-          <p id="home-sub">Tin từ 中新网, viết lại theo trình độ HSK 4. Bấm vào một bài để đọc.</p>
+          <p id="home-sub">Tin từ 中新网, viết lại theo trình độ HSK 4 và HSK 5. Bấm vào một bài để đọc.</p>
+        </div>
+        <div class="level-filter" role="group" aria-label="Lọc theo cấp độ">
+          <button type="button" class="toggle-btn" id="filter-all" aria-pressed="true">Tất cả</button>
+          <button type="button" class="toggle-btn" id="filter-hsk4" aria-pressed="false">HSK 4</button>
+          <button type="button" class="toggle-btn" id="filter-hsk5" aria-pressed="false">HSK 5</button>
         </div>
         <div id="home-loading">
           <div class="skel"><div style="width:35%"></div><div style="width:92%"></div><div style="width:70%"></div></div>
@@ -260,6 +267,7 @@
         <article id="reader-body" hidden>
           <div class="meta-row" style="margin-top:.6rem">
             <span class="chip" id="r-category"></span>
+            <span class="chip" id="r-level"></span>
             <span id="r-source"></span>
           </div>
 
@@ -429,16 +437,20 @@
       window.addEventListener("hashchange", route);
 
       /* ---------------- home list ---------------- */
+      var levelFilter = 0;   // 0 = all, 4, 5
+      var lastListRows = [];
       function renderList(articles, fromCache) {
         var ul = $("article-list");
         ul.innerHTML = "";
-        articles.forEach(function (a) {
+        var shown = articles.filter(function (a) { return !levelFilter || (a.level || 4) === levelFilter; });
+        shown.forEach(function (a) {
           var li = el("li", "article-item");
           var btn = el("button", "article-link");
           btn.type = "button";
           btn.setAttribute("aria-label", "Đọc bài: " + (a.title_text || ""));
           var meta = el("span", "meta-row");
           meta.appendChild(el("span", "chip", a.category || ""));
+          meta.appendChild(el("span", "chip" + ((a.level || 4) === 5 ? " lvl5" : ""), "HSK " + (a.level || 4)));
           var d = el("span", null, formatDateShort(a.date));
           meta.appendChild(d);
           if (a.source_name) meta.appendChild(el("span", null, "· " + a.source_name));
@@ -450,22 +462,34 @@
           li.appendChild(btn);
           ul.appendChild(li);
         });
-        $("home-sub").textContent = articles.length + " bài · Tin từ 中新网, viết lại theo trình độ HSK 4. Bấm vào một bài để đọc.";
+        $("home-sub").textContent = shown.length + " bài · Tin từ 中新网, viết lại theo trình độ HSK 4 và HSK 5. Bấm vào một bài để đọc.";
       }
+      function setLevelFilter(v) {
+        levelFilter = v;
+        $("filter-all").setAttribute("aria-pressed", v === 0 ? "true" : "false");
+        $("filter-hsk4").setAttribute("aria-pressed", v === 4 ? "true" : "false");
+        $("filter-hsk5").setAttribute("aria-pressed", v === 5 ? "true" : "false");
+        renderList(lastListRows, false);
+      }
+      $("filter-all").addEventListener("click", function () { setLevelFilter(0); });
+      $("filter-hsk4").addEventListener("click", function () { setLevelFilter(4); });
+      $("filter-hsk5").addEventListener("click", function () { setLevelFilter(5); });
 
       function loadList() {
         $("home-loading").hidden = false;
         $("home-error").hidden = true;
-        sbFetch("/rest/v1/articles?select=id,title_text,translation_title_vi,category,date,created_at_ms,source_name&order=id.desc&limit=100")
+        sbFetch("/rest/v1/articles?select=id,level,title_text,translation_title_vi,category,date,created_at_ms,source_name&order=id.desc&limit=100")
           .then(function (rows) {
             $("home-loading").hidden = true;
             lsSet(LS_LIST, rows);
+            lastListRows = rows;
             renderList(rows, false);
           })
           .catch(function () {
             $("home-loading").hidden = true;
             var cached = lsGet(LS_LIST);
             if (cached && cached.length) {
+              lastListRows = cached;
               renderList(cached, true);
             } else {
               $("home-error").hidden = false;
@@ -698,6 +722,8 @@
           $("reader-loading").hidden = true;
           $("reader-body").hidden = false;
           $("r-category").textContent = article.category || "";
+          $("r-level").textContent = "HSK " + (article.level || 4);
+          $("r-level").className = "chip" + ((article.level || 4) === 5 ? " lvl5" : "");
           $("r-source").textContent = (article.source_name || "") + (article.source_pub_at ? " · " + formatPub(article.source_pub_at) : "");
           $("r-source-name").textContent = article.source_name || "";
           var link = $("r-source-link");
