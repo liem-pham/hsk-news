@@ -177,6 +177,11 @@
       .gen-steps .s-time { display: block; font-size: 12px; color: var(--dim); margin-top: 1px; }
       .gen-steps .s-dur { font-size: 12px; color: var(--dim); padding-top: 2px; white-space: nowrap; }
       .gen-empty { font-size: 14px; line-height: 1.65; color: var(--dim); margin: 0; }
+      .nw-row { display: flex; align-items: baseline; gap: .6rem; width: 100%; padding: .45rem 0; border-bottom: 1px solid var(--border); text-align: left; background: none; }
+      .nw-row:last-child { border-bottom: none; }
+      .nw-row .nw-w { font-size: 17px; white-space: nowrap; }
+      .nw-row .nw-py { font-size: 12px; color: var(--dim); white-space: nowrap; }
+      .nw-row .nw-vi { flex: 1; min-width: 0; font-size: 14px; }
 
       /* ---------- word sheet ---------- */
       .sheet-root { position: fixed; inset: 0; z-index: 50; }
@@ -294,6 +299,14 @@
 
           <h1 style="margin:1rem 0 0"><span id="r-title"></span></h1>
           <div class="title-vi" id="r-title-vi" hidden></div>
+          <div class="gen-card" id="newwords" hidden>
+            <button type="button" class="gen-head" id="nw-head" aria-expanded="false">
+              <span class="t">Từ mới trong bài</span>
+              <span class="total" id="nw-count"></span>
+              <span class="chev" id="nw-chev" aria-hidden="true">▾</span>
+            </button>
+            <div class="gen-body" id="nw-body" hidden></div>
+          </div>
           <div id="r-paragraphs" style="margin-top:1.1rem"></div>
 
           <div class="section-divider">
@@ -760,6 +773,51 @@
         body.appendChild(ol);
       }
 
+      /* new words preview (collapsible, like the timing card) */
+      // Distinct HSK 5 tokens in this article, in order of first appearance.
+      // HSK 5 is the new level for an HSK 4 reader, and the HSK 5 ramp caps
+      // distinct new HSK 5 words per article, so this is the preview list.
+      var nwOpen = false;
+      $("nw-head").addEventListener("click", function () {
+        nwOpen = !nwOpen;
+        $("nw-head").setAttribute("aria-expanded", nwOpen ? "true" : "false");
+        $("nw-chev").classList.toggle("open", nwOpen);
+        $("nw-body").hidden = !nwOpen;
+      });
+      function renderNewWords() {
+        var host = $("newwords"), body = $("nw-body");
+        nwOpen = false;
+        $("nw-head").setAttribute("aria-expanded", "false");
+        $("nw-chev").classList.remove("open");
+        body.hidden = true;
+        body.innerHTML = "";
+        if (!article) { host.hidden = true; return; }
+        var seen = {}, list = [];
+        tokenLists().forEach(function (l) {
+          (l.tokens || []).forEach(function (t) {
+            var w = t.w || "";
+            if (!w || seen[w] || !t.vi || !t.vi.trim()) return;
+            var hsk = hskLevelOf(w);
+            if (!hsk || hsk.level !== 5) return;
+            seen[w] = true;
+            list.push(t);
+          });
+        });
+        if (!list.length) { host.hidden = true; return; }
+        host.hidden = false;
+        $("nw-count").textContent = list.length + " từ HSK 5";
+        list.forEach(function (t) {
+          var row = el("button", "nw-row");
+          row.type = "button";
+          row.appendChild(el("span", "nw-w font-zh", t.w));
+          row.appendChild(el("span", "nw-py", t.py || ""));
+          row.appendChild(el("span", "nw-vi", t.vi || ""));
+          row.appendChild(el("span", "chip lvl5", "HSK 5"));
+          row.addEventListener("click", function () { openSheet(t); });
+          body.appendChild(row);
+        });
+      }
+
       /* ---------------- word sheet ---------------- */
       // HSK level of a tapped word (HSK_LEVELS from hsk-levels.js).
       // Exact match first; else the longest HSK word (2+ chars) inside the
@@ -981,6 +1039,7 @@
           link.textContent = article.source_title || "";
           link.href = article.source_url || "#";
           renderTokens();
+          renderNewWords();
           renderGeneration();
           loadQuiz(article.id);
         }).catch(function () {
