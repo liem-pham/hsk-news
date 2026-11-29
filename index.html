@@ -159,6 +159,7 @@
       .quiz-check { padding: .6rem 1.4rem; font-size: 16px; border: none; border-radius: 10px; background: #f97316; color: #fff; cursor: pointer; }
       .quiz-check:disabled { opacity: .45; cursor: default; }
       .quiz-score { margin-bottom: 1rem; font-size: 18px; font-weight: 700; }
+      .chip.num { font-weight: 700; }
       .gen-head { display: flex; width: 100%; align-items: center; gap: .8rem; padding: .8rem 1rem; text-align: left; }
       .gen-head .t { flex: 1; font-size: 14px; font-weight: 600; }
       .gen-head .total { font-size: 12px; color: var(--dim); }
@@ -285,6 +286,7 @@
         </div>
         <article id="reader-body" hidden>
           <div class="meta-row" style="margin-top:.6rem">
+            <span class="chip num" id="r-num"></span>
             <span class="chip" id="r-category"></span>
             <span class="chip" id="r-level"></span>
             <span id="r-source"></span>
@@ -475,6 +477,7 @@
           btn.type = "button";
           btn.setAttribute("aria-label", "Đọc bài: " + (a.title_text || ""));
           var meta = el("span", "meta-row");
+          meta.appendChild(el("span", "chip num", "Bài " + a.id));
           meta.appendChild(el("span", "chip", a.category || ""));
           meta.appendChild(el("span", "chip" + ((a.level || 4) === 5 ? " lvl5" : ""), "HSK " + (a.level || 4)));
           var d = el("span", null, formatDateShort(a.date));
@@ -872,6 +875,7 @@
           $("r-category").textContent = article.category || "";
           $("r-level").textContent = "HSK " + (article.level || 4);
           $("r-level").className = "chip" + ((article.level || 4) === 5 ? " lvl5" : "");
+          $("r-num").textContent = "Bài " + article.id;
           $("r-source").textContent = (article.source_name || "") + (article.source_pub_at ? " · " + formatPub(article.source_pub_at) : "");
           $("r-source-name").textContent = article.source_name || "";
           var link = $("r-source-link");
