@@ -376,6 +376,7 @@
       var FC_SHARED_DEVICE = "news";
       var LS_FC_PUSHED = "docbao_fc_pushed_v1";
       var LS_FC_PENDING = "docbao_fc_pending_v1";
+      var LS_FC_PENDING_DEL = "docbao_fc_pending_del_v1";
       function fcRow(w) {
         return {
           device_id: FC_SHARED_DEVICE,
@@ -418,9 +419,38 @@
       }
       function fcPushWord(w) {
         var row = fcRow(w);
+        var pendingDel = lsGet(LS_FC_PENDING_DEL) || [];
+        var di = pendingDel.indexOf(row.word_id);
+        if (di >= 0) { pendingDel.splice(di, 1); lsSet(LS_FC_PENDING_DEL, pendingDel); }
         fcPushRow(row).catch(function () { fcQueue(row); });
       }
+      function fcDeleteRow(wordId) {
+        return fetch(FC_URL + "/rest/v1/flashcard_saved_words?device_id=eq." + FC_SHARED_DEVICE + "&word_id=eq." + encodeURIComponent(wordId), {
+          method: "DELETE",
+          headers: { "apikey": FC_KEY, "Authorization": "Bearer " + FC_KEY }
+        }).then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+        });
+      }
+      function fcDeleteWord(word) {
+        var wordId = "saved-" + word;
+        fcDeleteRow(wordId).catch(function () {
+          var pending = lsGet(LS_FC_PENDING_DEL) || [];
+          if (pending.indexOf(wordId) < 0) { pending.push(wordId); lsSet(LS_FC_PENDING_DEL, pending); }
+        });
+        var done = lsGet(LS_FC_PUSHED) || [];
+        var i = done.indexOf(wordId);
+        if (i >= 0) { done.splice(i, 1); lsSet(LS_FC_PUSHED, done); }
+      }
       function fcFlush() {
+        var pendingDel = lsGet(LS_FC_PENDING_DEL) || [];
+        if (pendingDel.length) {
+          lsSet(LS_FC_PENDING_DEL, []);
+          pendingDel.forEach(function (wordId) { fcDeleteRow(wordId).catch(function () {
+            var again = lsGet(LS_FC_PENDING_DEL) || [];
+            if (again.indexOf(wordId) < 0) { again.push(wordId); lsSet(LS_FC_PENDING_DEL, again); }
+          }); });
+        }
         var pending = lsGet(LS_FC_PENDING) || [];
         if (pending.length) {
           lsSet(LS_FC_PENDING, []);
@@ -502,7 +532,7 @@
         if (!words.some(function (s) { return s.word === w.word; })) { words.unshift(w); setSaved(words); }
         fcPushWord(w);
       }
-      function removeWord(word) { setSaved(getSaved().filter(function (s) { return s.word !== word; })); }
+      function removeWord(word) { setSaved(getSaved().filter(function (s) { return s.word !== word; })); fcDeleteWord(word); }
       function renderSavedCounts() {
         var n = getSaved().length;
         $("saved-count").textContent = n;
