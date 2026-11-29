@@ -340,10 +340,6 @@
       var LS_SAVED = "docbao_public_saved_words_v1";
       var LS_LIST = "docbao_public_list_v1";
       var LS_ARTICLE_PREFIX = "docbao_public_article_";
-      var FC_URL = "https://bogreitxdmtplvcidfyk.supabase.co";
-      var FC_KEY = "sb_publishable_VqXPWWOAGynA_YIhMvYu0g_xGPsZFYx";
-      var LS_FC_PENDING = "docbao_fc_pending_v1";
-      var FC_DEVICE_LS = "flashcard-hsk-public.v1";
 
       function $(id) { return document.getElementById(id); }
       function el(tag, cls, text) {
@@ -368,85 +364,6 @@
           if (!res.ok) throw new Error("HTTP " + res.status);
           return res.json();
         });
-      }
-
-      /* ---------------- flashcard sync (saved words -> flashcard app DB) ---------------- */
-      function fcFetch(path, opts) {
-        var o = opts || {};
-        var headers = { "apikey": FC_KEY, "Authorization": "Bearer " + FC_KEY };
-        if (o.body) headers["Content-Type"] = "application/json";
-        if (o.prefer) headers["Prefer"] = o.prefer;
-        return fetch(FC_URL + path, {
-          method: o.method || "GET", headers: headers,
-          body: o.body ? JSON.stringify(o.body) : undefined
-        }).then(function (res) {
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          return res.status === 204 ? null : res.json();
-        });
-      }
-      function fcDeviceId() {
-        try {
-          var s = JSON.parse(localStorage.getItem(FC_DEVICE_LS) || "null");
-          return s && s.deviceId ? s.deviceId : null;
-        } catch (e) { return null; }
-      }
-      var vocabIndex = null, vocabIndexLoading = null;
-      function loadVocabIndex() {
-        if (vocabIndex) return Promise.resolve(vocabIndex);
-        if (vocabIndexLoading) return vocabIndexLoading;
-        vocabIndexLoading = fetch("vocab-index.json").then(function (res) {
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          return res.json();
-        }).then(function (j) { vocabIndex = j; return j; })
-          .catch(function (e) { vocabIndexLoading = null; throw e; });
-        return vocabIndexLoading;
-      }
-      function fcPendingPush(rec) {
-        var q = lsGet(LS_FC_PENDING) || [];
-        if (!q.some(function (x) { return x.word === rec.word; })) { q.push(rec); lsSet(LS_FC_PENDING, q); }
-      }
-      function fcFlushPending() {
-        var q = lsGet(LS_FC_PENDING) || [];
-        if (!q.length) return;
-        lsSet(LS_FC_PENDING, []);
-        q.forEach(function (rec) { syncSavedToFlashcard(rec); });
-      }
-      // Word already in the flashcard vocab: just make sure its lesson is selected.
-      function syncTypeA(rec, hit) {
-        var deviceId = fcDeviceId();
-        if (!deviceId) { fcPendingPush(rec); return Promise.resolve(); }
-        var key = hit[0] + "-" + String(hit[1]).padStart(2, "0");
-        return fcFetch("/rest/v1/flashcard_settings?device_id=eq." + encodeURIComponent(deviceId) + "&select=selected_lessons")
-          .then(function (rows) {
-            var sel = (rows && rows[0] && rows[0].selected_lessons) || {};
-            if (sel[key]) return null;
-            sel[key] = true;
-            return fcFetch("/rest/v1/flashcard_settings?on_conflict=device_id", {
-              method: "POST", prefer: "resolution=merge-duplicates,return=minimal",
-              body: { device_id: deviceId, selected_lessons: sel }
-            });
-          }).catch(function () { fcPendingPush(rec); });
-      }
-      // Word not in the flashcard vocab: create it as a custom word (lesson 99 = "Từ báo").
-      function syncTypeB(rec) {
-        var lv = (typeof HSK_LEVELS !== "undefined" && HSK_LEVELS[rec.word]) || 0;
-        var row = {
-          word_id: lv + "-99-" + rec.word,
-          hanzi: rec.word, pinyin: rec.pinyin || "", vi: rec.vietnamese || "",
-          hanviet: rec.hanviet || "", pos: "", level: lv, lesson: 99,
-          ex_zh: rec.exZh || "", ex_pinyin: rec.exPinyin || "", ex_vi: rec.exVi || "",
-          source: rec.source || ""
-        };
-        return fcFetch("/rest/v1/custom_words?on_conflict=word_id", {
-          method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: row
-        }).catch(function () { fcPendingPush(rec); });
-      }
-      function syncSavedToFlashcard(rec) {
-        loadVocabIndex().then(function (idx) {
-          var hit = idx[rec.word];
-          if (hit) return syncTypeA(rec, hit);
-          return syncTypeB(rec);
-        }).catch(function () { fcPendingPush(rec); });
       }
 
       /* ---------------- formatting helpers (mirror of the webapp) ---------------- */
@@ -800,7 +717,6 @@
             exZh: sent ? sent.zh : "", exPinyin: sent ? sent.py : "", exVi: sent ? sent.vi : "",
             source: article ? ("news:" + article.id) : "", savedAt: Date.now() };
           saveWord(rec);
-          syncSavedToFlashcard(rec);
         }
         syncSheetSave();
         if (!views.saved.hidden) renderSaved();
@@ -895,7 +811,6 @@
       /* ---------------- boot ---------------- */
       renderSavedCounts();
       loadList();
-      fcFlushPending();
       route();
     })();
     </script>
