@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="icon" href="data:," />
     <title>Đọc báo tiếng Trung HSK</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -83,8 +83,6 @@
         background: var(--accent); color: #fff; font-size: 11px; font-weight: 600;
       }
       .chip.cached { background: var(--gold); }
-      .chip.lvl5 { background: var(--text); color: var(--bg); }
-      .level-filter { display: flex; gap: .4rem; margin: .7rem 0 0; }
       .article-title-zh { display: block; margin-top: .45rem; font-size: 21px; line-height: 1.5; font-weight: 700; color: var(--text); }
       .article-title-vi { display: block; margin-top: .3rem; font-size: 14px; line-height: 1.55; color: var(--dim); }
 
@@ -114,52 +112,113 @@
       .toggle-btn[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
 
       /* ---------- tokens ---------- */
-      .tokens { display: flex; flex-wrap: wrap; align-items: flex-end; }
+      .tokens { display: flex; flex-wrap: wrap; }
+      .tokens.with-vi { align-items: flex-start; row-gap: .5rem; }
+      .tokens.no-vi { align-items: flex-end; }
       .tok {
         display: flex; flex-direction: column; align-items: center;
         padding: 1px; border-radius: 4px; text-align: center;
         min-height: 0;
       }
+      .tok.speaking { background: var(--accent-soft); }
       .tok.active { background: var(--accent); color: #fff; }
       .tok .py { line-height: 1.25; color: var(--gold); font-weight: 500; }
       .tok.active .py { color: rgba(255,255,255,.85); }
       .tok .hz { color: var(--text); text-decoration: underline dotted; text-underline-offset: 5px; text-decoration-color: color-mix(in srgb, var(--dim) 45%, transparent); }
       .tok.active .hz { color: #fff; text-decoration-color: rgba(255,255,255,.6); }
+      .tok .vi { margin-top: 3px; line-height: 1.35; text-align: center; font-weight: 500; color: var(--dim); }
+      .tok.active .vi { color: rgba(255,255,255,.85); }
       .tok-punct { display: flex; flex-direction: column; align-items: center; border-radius: 4px; }
+      .tok-punct.speaking { background: var(--accent-soft); }
       .tok-punct .py-spacer { line-height: 1.25; visibility: hidden; }
       .title-tokens .hz { font-size: 29px; line-height: 1.45; font-weight: 700; }
       .title-tokens .py { font-size: 11px; }
+      .title-tokens .vi { font-size: 12px; max-width: 9rem; }
       .body-tokens .hz { font-size: 21px; line-height: 1.6; }
       .body-tokens .py { font-size: 10px; }
+      .body-tokens .vi { font-size: 11px; max-width: 7rem; }
       .para { margin: 0 0 1.15rem; }
 
+      /* ---------- sample feature: confusables + grammar (article 69 only) ---------- */
+      .hl { cursor: pointer; border-radius: 2px; }
+      .hl-conf {
+        background: rgba(217, 138, 31, 0.22);
+        box-shadow: inset 0 -2px 0 #d98a1f;
+        padding: 0 1px;
+      }
+      .hl-gram {
+        text-decoration: underline dotted;
+        text-decoration-color: #2a7f6f;
+        text-decoration-thickness: 2px;
+        text-underline-offset: 5px;
+      }
+      @media (prefers-color-scheme: dark) {
+        .hl-conf { background: rgba(217, 138, 31, 0.32); }
+        .hl-gram { text-decoration-color: #5fc2ab; }
+      }
+      .sample-legend {
+        margin-top: 1rem; padding: .65rem .8rem;
+        border: 1px solid var(--border); border-radius: var(--radius);
+        background: var(--surface); font-size: 13px; line-height: 1.9; color: var(--dim);
+      }
+      .sample-legend .hl { cursor: default; }
+
+      /* ---------- distinguish quiz ---------- */
+      .dist-title { font-size: 18px; font-weight: 700; margin: 0; }
+      .dist-sub { margin: .3rem 0 0; font-size: 13px; color: var(--dim); }
+      .dist-q { margin-top: 1.1rem; }
+      .dist-q-text { font-size: 18px; line-height: 1.6; margin: 0; }
+      .dist-opts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+      .dist-opt {
+        padding: .5rem 1rem; border: 1px solid var(--border); border-radius: 999px;
+        background: var(--surface); font-size: 17px; min-height: 2.25rem;
+      }
+      .dist-opt.correct { background: #2e7d4f; border-color: #2e7d4f; color: #fff; }
+      .dist-opt.wrong { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .dist-opt:disabled { opacity: 1; }
+      .dist-fb { margin: .6rem 0 0; font-size: 14px; line-height: 1.6; }
+      .dist-fb.ok { color: #2e7d4f; font-weight: 600; }
+      .dist-fb.bad { color: var(--accent); font-weight: 600; }
+      .dist-fb .expl { display: block; color: var(--text); font-weight: 400; }
+      .dist-score { margin: 1.2rem 0 0; font-size: 15px; font-weight: 700; }
+
+      /* ---------- player ---------- */
+      .player {
+        margin-top: 1rem; border: 1px solid var(--border); border-radius: var(--radius);
+        background: var(--surface); padding: .8rem .9rem;
+      }
+      .player-row { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+      .play-btn {
+        padding: .6rem 1.2rem; border-radius: 999px; background: var(--accent); color: #fff;
+        font-size: 14px; font-weight: 600;
+      }
+      .play-btn:disabled { opacity: .6; }
+      .stop-btn {
+        padding: .6rem 1rem; border-radius: 999px; border: 1px solid var(--border);
+        color: var(--dim); font-size: 14px; font-weight: 600;
+      }
+      .rates { margin-left: auto; display: flex; gap: .35rem; }
+      .rate-btn {
+        padding: .4rem .6rem; border-radius: 999px; font-size: 12px; font-weight: 600;
+        border: 1px solid var(--border); color: var(--dim); min-height: 2rem;
+      }
+      .rate-btn[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+      .player-note { margin: .55rem 0 0; font-size: 12px; line-height: 1.55; color: var(--dim); }
+      .player-note.warn { color: var(--accent); font-weight: 500; }
+
       /* ---------- sections under article ---------- */
-      .sent { margin: 0 0 .85rem; }
-      .sent:last-child { margin-bottom: 0; }
-      .sent-vi { margin-top: .35rem; font-size: 15px; line-height: 1.7; color: var(--dim); }
-      .title-vi { margin-top: .55rem; font-size: 17px; font-weight: 500; line-height: 1.5; color: var(--dim); }
+      .full-btn {
+        width: 100%; padding: .8rem; border-radius: var(--radius);
+        border: 1px solid var(--accent); color: var(--accent); font-weight: 600; font-size: 14px;
+      }
+      .translation { margin-top: 1rem; }
+      .translation .t-title { font-size: 17px; font-weight: 700; line-height: 1.45; margin: 0; }
+      .translation p { font-size: 15px; line-height: 1.7; margin: 0 0 1rem; }
       .section-divider { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); }
       .source-line { font-size: 12px; color: var(--dim); margin: 0 0 .3rem; }
       .source-link { font-size: 15px; text-decoration: underline; text-underline-offset: 2px; word-break: break-word; }
 
       .gen-card { margin-top: 2rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-      /* ---------- quiz hiểu bài ---------- */
-      #quiz-section { margin-top: 2rem; }
-      .quiz-title { margin: 0 0 .8rem; font-size: 20px; }
-      .quiz-q { margin-bottom: 1.2rem; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-      .quiz-question { font-size: 19px; line-height: 1.7; margin-bottom: .7rem; }
-      .quiz-opt { display: block; width: 100%; text-align: left; margin: .35rem 0; padding: .6rem .8rem; font-size: 17px; line-height: 1.6; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: inherit; cursor: pointer; }
-      .quiz-opt.picked { border-color: var(--accent, #f97316); background: rgba(249, 115, 22, .08); }
-      .quiz-opt.correct { border-color: rgba(22, 163, 74, .5); background: rgba(22, 163, 74, .12); }
-      .quiz-opt.wrong { border-color: rgba(220, 38, 38, .5); background: rgba(220, 38, 38, .12); }
-      .quiz-opt:disabled { cursor: default; opacity: .9; }
-      .quiz-result { margin-top: .6rem; font-weight: 600; }
-      .quiz-expl { margin-top: .35rem; font-size: 15px; line-height: 1.7; color: var(--dim); }
-      .quiz-actions { margin-top: 1rem; }
-      .quiz-check { padding: .6rem 1.4rem; font-size: 16px; border: none; border-radius: 10px; background: #f97316; color: #fff; cursor: pointer; }
-      .quiz-check:disabled { opacity: .45; cursor: default; }
-      .quiz-score { margin-bottom: 1rem; font-size: 18px; font-weight: 700; }
-      .chip.num { font-weight: 700; }
       .gen-head { display: flex; width: 100%; align-items: center; gap: .8rem; padding: .8rem 1rem; text-align: left; }
       .gen-head .t { flex: 1; font-size: 14px; font-weight: 600; }
       .gen-head .total { font-size: 12px; color: var(--dim); }
@@ -177,16 +236,6 @@
       .gen-steps .s-time { display: block; font-size: 12px; color: var(--dim); margin-top: 1px; }
       .gen-steps .s-dur { font-size: 12px; color: var(--dim); padding-top: 2px; white-space: nowrap; }
       .gen-empty { font-size: 14px; line-height: 1.65; color: var(--dim); margin: 0; }
-      /* New-words rows: two lines per word, so nothing ever squeezes onto
-         one line. Line 1: hanzi + pinyin + HSK 5 chip (chip wraps below if
-         the line is full). Line 2: Vietnamese meaning, full width, wraps. */
-      .nw-row { display: block; width: 100%; padding: .6rem 0; border-bottom: 1px solid var(--border); text-align: left; background: none; }
-      .nw-row:last-child { border-bottom: none; }
-      .nw-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .6rem; }
-      .nw-row .nw-w { font-size: 18px; }
-      .nw-row .nw-py { font-size: 13px; color: var(--dim); }
-      .nw-row .nw-lv { margin-left: auto; flex-shrink: 0; }
-      .nw-row .nw-vi { display: block; margin-top: .2rem; font-size: 14px; line-height: 1.55; overflow-wrap: break-word; }
 
       /* ---------- word sheet ---------- */
       .sheet-root { position: fixed; inset: 0; z-index: 50; }
@@ -233,20 +282,6 @@
       }
       .view-title { font-size: 20px; font-weight: 700; margin: .8rem 0 0; }
       .empty-note { margin-top: 1.5rem; font-size: 14px; line-height: 1.65; color: var(--dim); }
-      /* ---------- iPad and wider: reading text 1.5x (iPhone sizes unchanged) ----------
-         iPad mini portrait is 744px wide, below 768px, so the second clause
-         catches it (tall screens only, so iPhones in landscape stay small). ---------- */
-      @media (min-width: 768px), (min-width: 700px) and (min-height: 800px) {
-        .body-tokens .hz { font-size: 31.5px; }
-        .body-tokens .py { font-size: 15px; }
-        .title-tokens .hz { font-size: 43.5px; }
-        .title-tokens .py { font-size: 16.5px; }
-        .sent-vi { font-size: 22.5px; }
-        .title-vi { font-size: 25.5px; }
-        .quiz-question { font-size: 28.5px; }
-        .quiz-opt { font-size: 25.5px; }
-        .quiz-expl { font-size: 22.5px; }
-      }
       [hidden] { display: none !important; }
     </style>
   </head>
@@ -255,18 +290,13 @@
       <!-- HOME -->
       <section id="view-home">
         <div class="topbar">
-          <span class="brand">Đọc báo tiếng Trung · <b>HSK 4 · HSK 5</b></span>
+          <span class="brand">Đọc báo tiếng Trung · <b>HSK 4</b></span>
           <span class="spacer"></span>
           <button type="button" class="pill-btn" id="btn-saved-home">Từ đã lưu (<span id="saved-count">0</span>)</button>
         </div>
         <div class="home-head">
           <h1>Bài đọc mới nhất</h1>
-          <p id="home-sub">Tin từ 中新网, viết lại theo trình độ HSK 4 và HSK 5. Bấm vào một bài để đọc.</p>
-        </div>
-        <div class="level-filter" role="group" aria-label="Lọc theo cấp độ">
-          <button type="button" class="toggle-btn" id="filter-all" aria-pressed="true">Tất cả</button>
-          <button type="button" class="toggle-btn" id="filter-hsk4" aria-pressed="false">HSK 4</button>
-          <button type="button" class="toggle-btn" id="filter-hsk5" aria-pressed="false">HSK 5</button>
+          <p id="home-sub">Tin từ 中新网, viết lại theo trình độ HSK 4. Bấm vào một bài để đọc.</p>
         </div>
         <div id="home-loading">
           <div class="skel"><div style="width:35%"></div><div style="width:92%"></div><div style="width:70%"></div></div>
@@ -285,7 +315,7 @@
         <div class="reader-bar">
           <button type="button" class="back-btn" id="btn-back">← Tất cả bài</button>
           <span class="toggle-group">
-            <button type="button" class="toggle-btn" id="toggle-pinyin" aria-pressed="false">Pinyin</button>
+            <button type="button" class="toggle-btn" id="toggle-pinyin" aria-pressed="true">Pinyin</button>
             <button type="button" class="toggle-btn" id="toggle-vi" aria-pressed="false">Nghĩa</button>
           </span>
         </div>
@@ -296,32 +326,41 @@
         </div>
         <article id="reader-body" hidden>
           <div class="meta-row" style="margin-top:.6rem">
-            <span class="chip num" id="r-num"></span>
             <span class="chip" id="r-category"></span>
-            <span class="chip" id="r-level"></span>
             <span id="r-source"></span>
           </div>
 
+          <div class="player">
+            <div class="player-row">
+              <button type="button" class="play-btn" id="btn-play" disabled>▶ Nghe đọc bài</button>
+              <button type="button" class="stop-btn" id="btn-stop" hidden>■ Dừng</button>
+              <span class="rates" id="rates">
+                <button type="button" class="rate-btn" data-rate="0.75" aria-pressed="false">0.75×</button>
+                <button type="button" class="rate-btn" data-rate="1" aria-pressed="true">1×</button>
+                <button type="button" class="rate-btn" data-rate="1.25" aria-pressed="false">1.25×</button>
+              </span>
+            </div>
+            <p class="player-note" id="player-note">Đang chuẩn bị giọng đọc…</p>
+          </div>
+
           <h1 style="margin:1rem 0 0"><span id="r-title"></span></h1>
-          <div class="title-vi" id="r-title-vi" hidden></div>
-          <div class="gen-card" id="newwords" hidden>
-            <button type="button" class="gen-head" id="nw-head" aria-expanded="false">
-              <span class="t">Từ mới trong bài</span>
-              <span class="total" id="nw-count"></span>
-              <span class="chev" id="nw-chev" aria-hidden="true">▾</span>
-            </button>
-            <div class="gen-body" id="nw-body" hidden></div>
+          <div class="sample-legend" id="r-sample-legend" hidden>
+            Bài mẫu: <span class="hl hl-conf font-zh">其实</span> là <b>từ dễ nhầm</b> (tô nền ấm, gạch chân liền),
+            <span class="hl hl-gram font-zh">了</span> là <b>điểm ngữ pháp</b> (gạch chân chấm).
+            Bấm vào chỗ được tô để xem thẻ đối chiếu.
           </div>
           <div id="r-paragraphs" style="margin-top:1.1rem"></div>
+
+          <div class="section-divider" id="r-distquiz" hidden></div>
+
+          <div class="section-divider">
+            <button type="button" class="full-btn" id="btn-full" aria-expanded="false">Xem bản dịch toàn bài (tiếng Việt)</button>
+            <div class="translation" id="r-translation" hidden></div>
+          </div>
 
           <div class="section-divider">
             <p class="source-line">Bài gốc trên <span id="r-source-name"></span>:</p>
             <a class="source-link font-zh" id="r-source-link" href="#" target="_blank" rel="noreferrer"></a>
-          </div>
-
-          <div id="quiz-section" hidden>
-            <h2 class="quiz-title">Quiz hiểu bài</h2>
-            <div id="quiz-body"></div>
           </div>
 
           <div class="gen-card">
@@ -366,122 +405,24 @@
           <dl>
             <div class="row"><dt>Nghĩa Việt</dt><dd id="sheet-vi"></dd></div>
             <div class="row"><dt>Hán-Việt</dt><dd id="sheet-hv"></dd></div>
-            <div class="row"><dt>Cấp độ HSK</dt><dd id="sheet-hsk"></dd></div>
           </dl>
         </div>
         <p class="no-gloss" id="sheet-nogloss" hidden>Cụm này chưa có chú giải sẵn trong bài.</p>
+        <div id="sheet-extra"></div>
         <button type="button" class="save-btn" id="sheet-save">Lưu cụm từ này</button>
       </div>
     </div>
 
-    <script src="hsk-levels.js"></script>
     <script>
     (function () {
       "use strict";
 
       var SUPABASE_URL = "https://ewqcpwfwwamfzozosrmx.supabase.co";
       var SUPABASE_KEY = "sb_publishable_41EITPL1xwK1bKhoDcXbDQ_Fi5hv3K9";
-
-      /* ---------------- flashcard sync (any browser) ----------------
-         Saving a word here also pushes it straight into the flashcard
-         app's Supabase table, so it shows up there on ANY browser or
-         device — no longer only when both apps share one browser.
-         Contract with the flashcard app: these rows use the fixed
-         device_id "news"; the flashcard app must pull rows for its own
-         device_id AND "news". word_id stays "saved-<hanzi>". */
-      var FC_URL = "https://bogreitxdmtplvcidfyk.supabase.co";
-      var FC_KEY = "sb_publishable_VqXPWWOAGynA_YIhMvYu0g_xGPsZFYx";
-      var FC_SHARED_DEVICE = "news";
-      var LS_FC_PUSHED = "docbao_fc_pushed_v1";
-      var LS_FC_PENDING = "docbao_fc_pending_v1";
-      var LS_FC_PENDING_DEL = "docbao_fc_pending_del_v1";
-      function fcRow(w) {
-        return {
-          device_id: FC_SHARED_DEVICE,
-          word_id: "saved-" + w.word,
-          hanzi: w.word,
-          pinyin: w.pinyin || "",
-          han_viet: w.hanviet || "",
-          vi: w.vietnamese || "",
-          pos: "",
-          ex_zh: w.exZh || "",
-          ex_pinyin: w.exPinyin || "",
-          ex_vi: w.exVi || ""
-        };
-      }
-      function fcMarkPushed(wordId) {
-        var done = lsGet(LS_FC_PUSHED) || [];
-        if (done.indexOf(wordId) < 0) { done.push(wordId); lsSet(LS_FC_PUSHED, done); }
-      }
-      function fcQueue(row) {
-        var pending = lsGet(LS_FC_PENDING) || [];
-        if (!pending.some(function (r) { return r.word_id === row.word_id; })) {
-          pending.push(row);
-          lsSet(LS_FC_PENDING, pending);
-        }
-      }
-      function fcPushRow(row) {
-        return fetch(FC_URL + "/rest/v1/flashcard_saved_words?on_conflict=device_id,word_id", {
-          method: "POST",
-          headers: {
-            "apikey": FC_KEY,
-            "Authorization": "Bearer " + FC_KEY,
-            "Content-Type": "application/json",
-            "Prefer": "resolution=merge-duplicates"
-          },
-          body: JSON.stringify(row)
-        }).then(function (res) {
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          fcMarkPushed(row.word_id);
-        });
-      }
-      function fcPushWord(w) {
-        var row = fcRow(w);
-        var pendingDel = lsGet(LS_FC_PENDING_DEL) || [];
-        var di = pendingDel.indexOf(row.word_id);
-        if (di >= 0) { pendingDel.splice(di, 1); lsSet(LS_FC_PENDING_DEL, pendingDel); }
-        fcPushRow(row).catch(function () { fcQueue(row); });
-      }
-      function fcDeleteRow(wordId) {
-        return fetch(FC_URL + "/rest/v1/flashcard_saved_words?device_id=eq." + FC_SHARED_DEVICE + "&word_id=eq." + encodeURIComponent(wordId), {
-          method: "DELETE",
-          headers: { "apikey": FC_KEY, "Authorization": "Bearer " + FC_KEY }
-        }).then(function (res) {
-          if (!res.ok) throw new Error("HTTP " + res.status);
-        });
-      }
-      function fcDeleteWord(word) {
-        var wordId = "saved-" + word;
-        fcDeleteRow(wordId).catch(function () {
-          var pending = lsGet(LS_FC_PENDING_DEL) || [];
-          if (pending.indexOf(wordId) < 0) { pending.push(wordId); lsSet(LS_FC_PENDING_DEL, pending); }
-        });
-        var done = lsGet(LS_FC_PUSHED) || [];
-        var i = done.indexOf(wordId);
-        if (i >= 0) { done.splice(i, 1); lsSet(LS_FC_PUSHED, done); }
-      }
-      function fcFlush() {
-        var pendingDel = lsGet(LS_FC_PENDING_DEL) || [];
-        if (pendingDel.length) {
-          lsSet(LS_FC_PENDING_DEL, []);
-          pendingDel.forEach(function (wordId) { fcDeleteRow(wordId).catch(function () {
-            var again = lsGet(LS_FC_PENDING_DEL) || [];
-            if (again.indexOf(wordId) < 0) { again.push(wordId); lsSet(LS_FC_PENDING_DEL, again); }
-          }); });
-        }
-        var pending = lsGet(LS_FC_PENDING) || [];
-        if (pending.length) {
-          lsSet(LS_FC_PENDING, []);
-          pending.forEach(function (row) { fcPushRow(row).catch(function () { fcQueue(row); }); });
-        }
-        var pushed = lsGet(LS_FC_PUSHED) || [];
-        getSaved().forEach(function (w) {
-          if (pushed.indexOf("saved-" + w.word) < 0) fcPushWord(w);
-        });
-      }
       var LS_SAVED = "docbao_public_saved_words_v1";
       var LS_LIST = "docbao_public_list_v1";
       var LS_ARTICLE_PREFIX = "docbao_public_article_";
+      var LS_AUDIO_PREFIX = "docbao_public_audio_";
 
       function $(id) { return document.getElementById(id); }
       function el(tag, cls, text) {
@@ -541,16 +482,15 @@
         return new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23", day: "numeric", month: "numeric", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(ms));
       }
 
-      /* ---------------- saved words (local copy; also pushed to the flashcard DB) ---------------- */
+      /* ---------------- saved words (this device only) ---------------- */
       function getSaved() { return lsGet(LS_SAVED) || []; }
       function setSaved(words) { lsSet(LS_SAVED, words); renderSavedCounts(); }
       function isSaved(word) { return getSaved().some(function (s) { return s.word === word; }); }
       function saveWord(w) {
         var words = getSaved();
         if (!words.some(function (s) { return s.word === w.word; })) { words.unshift(w); setSaved(words); }
-        fcPushWord(w);
       }
-      function removeWord(word) { setSaved(getSaved().filter(function (s) { return s.word !== word; })); fcDeleteWord(word); }
+      function removeWord(word) { setSaved(getSaved().filter(function (s) { return s.word !== word; })); }
       function renderSavedCounts() {
         var n = getSaved().length;
         $("saved-count").textContent = n;
@@ -568,6 +508,7 @@
       function route() {
         var hash = location.hash || "#/";
         var m = hash.match(/^#\/article\/(\d+)$/);
+        stopSpeech();
         closeSheet();
         if (m) {
           showView("reader");
@@ -582,21 +523,16 @@
       window.addEventListener("hashchange", route);
 
       /* ---------------- home list ---------------- */
-      var levelFilter = 0;   // 0 = all, 4, 5
-      var lastListRows = [];
       function renderList(articles, fromCache) {
         var ul = $("article-list");
         ul.innerHTML = "";
-        var shown = articles.filter(function (a) { return !levelFilter || (a.level || 4) === levelFilter; });
-        shown.forEach(function (a) {
+        articles.forEach(function (a) {
           var li = el("li", "article-item");
           var btn = el("button", "article-link");
           btn.type = "button";
           btn.setAttribute("aria-label", "Đọc bài: " + (a.title_text || ""));
           var meta = el("span", "meta-row");
-          meta.appendChild(el("span", "chip num", "Bài " + a.id));
           meta.appendChild(el("span", "chip", a.category || ""));
-          meta.appendChild(el("span", "chip" + ((a.level || 4) === 5 ? " lvl5" : ""), "HSK " + (a.level || 4)));
           var d = el("span", null, formatDateShort(a.date));
           meta.appendChild(d);
           if (a.source_name) meta.appendChild(el("span", null, "· " + a.source_name));
@@ -608,34 +544,22 @@
           li.appendChild(btn);
           ul.appendChild(li);
         });
-        $("home-sub").textContent = shown.length + " bài · Tin từ 中新网, viết lại theo trình độ HSK 4 và HSK 5. Bấm vào một bài để đọc.";
+        $("home-sub").textContent = articles.length + " bài · Tin từ 中新网, viết lại theo trình độ HSK 4. Bấm vào một bài để đọc.";
       }
-      function setLevelFilter(v) {
-        levelFilter = v;
-        $("filter-all").setAttribute("aria-pressed", v === 0 ? "true" : "false");
-        $("filter-hsk4").setAttribute("aria-pressed", v === 4 ? "true" : "false");
-        $("filter-hsk5").setAttribute("aria-pressed", v === 5 ? "true" : "false");
-        renderList(lastListRows, false);
-      }
-      $("filter-all").addEventListener("click", function () { setLevelFilter(0); });
-      $("filter-hsk4").addEventListener("click", function () { setLevelFilter(4); });
-      $("filter-hsk5").addEventListener("click", function () { setLevelFilter(5); });
 
       function loadList() {
         $("home-loading").hidden = false;
         $("home-error").hidden = true;
-        sbFetch("/rest/v1/articles?select=id,level,title_text,translation_title_vi,category,date,created_at_ms,source_name&order=id.desc&limit=100")
+        sbFetch("/rest/v1/articles?select=id,title_text,translation_title_vi,category,date,created_at_ms,source_name&order=id.desc&limit=100")
           .then(function (rows) {
             $("home-loading").hidden = true;
             lsSet(LS_LIST, rows);
-            lastListRows = rows;
             renderList(rows, false);
           })
           .catch(function () {
             $("home-loading").hidden = true;
             var cached = lsGet(LS_LIST);
             if (cached && cached.length) {
-              lastListRows = cached;
               renderList(cached, true);
             } else {
               $("home-error").hidden = false;
@@ -646,9 +570,230 @@
 
       /* ---------------- reader state ---------------- */
       var article = null;         // full article row
+      var audioSegs = null;       // audio_segments rows or null
       var showPinyin = false;
       var showVi = false;         // Nghĩa starts hidden on every open
+      var showFull = false;
       var selectedToken = null;
+
+      /* ---------------- sample feature: confusables + grammar, article 69 only ---------------- */
+      var SAMPLE_ARTICLE_ID = 69;
+
+      var CONFUSABLES = {
+        "实际": { py: "shíjì", hv: "Thực Tế", vi: "thực tế khách quan, thường đi với danh từ", rivals: ["其实"], diff: "实际 nói về sự thật khách quan; 其实 tiết lộ sự thật trái với vẻ ngoài.", ex: "实际情况比我们想的要好。" },
+        "其实": { py: "qíshí", hv: "Kỳ Thực", vi: "thật ra", rivals: ["实际"], diff: "其实 dùng để nói ra sự thật, thường trái với những gì người ta tưởng.", ex: "其实，风险没有他们说的那么大。" },
+        "实在": { py: "shízài", hv: "Thực Tại", vi: "thật sự, nhấn mạnh cảm giác/mức độ; còn là tính từ “thật thà”", rivals: ["确实"], diff: "实在 nhấn mạnh mức độ/cảm xúc; 确实 dùng để xác nhận sự thật.", ex: "天气实在太冷了。" },
+        "确实": { py: "quèshí", hv: "Xác Thực", vi: "quả thật", rivals: ["实在"], diff: "确实 xác nhận một điều là đúng sự thật.", ex: "他确实来了。" },
+        "即使": { py: "jíshǐ", hv: "Tức Sử", vi: "cho dù, giả định, luôn đi với 也/还/都", rivals: ["及时", "甚至", "竟然"], diff: "即使 nói về giả định; 及时 là kịp thời; 甚至 là thậm chí (mức độ tăng dần); 竟然 là không ngờ trước sự thật đã xảy ra.", ex: "即使下雨，我也要去。" },
+        "及时": { py: "jíshí", hv: "Cập Thời", vi: "kịp thời, đúng lúc", rivals: ["即使"], diff: "及时 nói về thời gian; 即使 là liên từ giả định, hai từ đọc gần giống, khác thanh điệu.", ex: "请及时回复。" },
+        "甚至": { py: "shènzhì", hv: "Thậm Chí", vi: "thậm chí", rivals: ["即使", "竟然"], diff: "甚至 nhấn mạnh mức độ vượt ngoài dự đoán.", ex: "他甚至忘了自己的名字。" },
+        "竟然": { py: "jìngrán", hv: "Cánh Nhiên", vi: "không ngờ, vậy mà", rivals: ["甚至", "即使"], diff: "竟然 bày tỏ ngạc nhiên trước sự thật đã xảy ra.", ex: "他竟然来了。" },
+        "仍然": { py: "réngrán", hv: "Nhưng Nhiên", vi: "vẫn, vẫn còn, nhấn mạnh sự tiếp tục", rivals: [], diff: "", ex: "中国经济的增长仍然领先。" },
+        "尤其": { py: "yóuqí", hv: "Vưu Kỳ", vi: "đặc biệt là, nhất là", rivals: [], diff: "", ex: "我尤其喜欢这件。" },
+        "否则": { py: "fǒuzé", hv: "Phổ Tắc", vi: "nếu không thì, trang trọng", rivals: ["要不然"], diff: "否则 trang trọng, văn viết; 要不然 khẩu ngữ, còn dùng để đề xuất lựa chọn.", ex: "快点，否则要迟到了。" },
+        "要不然": { py: "yàobùrán", hv: "Yếu Bất Nhiên", vi: "nếu không thì, khẩu ngữ; hay là", rivals: ["否则"], diff: "要不然 là cách nói khẩu ngữ của 否则, và còn dùng để đưa ra lựa chọn thay thế.", ex: "要不然我们去看电影吧。" },
+        "是否": { py: "shìfǒu", hv: "Thị Phủ", vi: "có... không, liệu có, dùng trong câu hỏi gián tiếp", rivals: [], diff: "", ex: "我不知道他是否来了。" },
+        "难道": { py: "nándào", hv: "Nan Đạo", vi: "lẽ nào, chẳng lẽ, câu hỏi tu từ tỏ ý ngạc nhiên/không tin", rivals: [], diff: "", ex: "难道你不知道吗？" },
+        "到底": { py: "dàodǐ", hv: "Đáo Để", vi: "rốt cuộc", rivals: [], diff: "", ex: "你到底想说什么？" },
+        "既然": { py: "jìrán", hv: "Ký Nhiên", vi: "đã... thì", rivals: [], diff: "", ex: "既然你来了，我们就开始吧。" }
+      };
+
+      var GRAMMAR_POINTS = {
+        "ba":    { name: "把", py: "bǎ", desc: "把 + tân ngữ + động từ, nhấn mạnh việc xử lý/tác động lên tân ngữ.", ex: "" },
+        "bei":   { name: "被", py: "bèi", desc: "Câu bị động, 被 + tác nhân + động từ.", ex: "" },
+        "le":    { name: "了", py: "le", desc: "Trợ từ chỉ hành động đã hoàn thành hoặc tình huống mới xuất hiện.", ex: "中国经济比去年增长了4.6%。" },
+        "guo":   { name: "过", py: "guo", desc: "Trợ từ chỉ kinh nghiệm đã từng xảy ra, thường đi với 没有/曾经。", ex: "这在全球历史上没有过。" },
+        "zhe":   { name: "着", py: "zhe", desc: "Trợ từ chỉ trạng thái đang tiếp diễn.", ex: "" },
+        "shide": { name: "是...的", py: "shì...de", desc: "Cấu trúc nhấn mạnh (thời gian, cách thức...), dạng 是 + ... + 的。", ex: "增长慢一点是很正常的。" },
+        "yue":   { name: "越...越...", py: "yuè...yuè...", desc: "Càng... càng...", ex: "经济越来越大，增长慢一点是很正常的。" }
+      };
+
+      var GUO_COMPOUNDS = ["超过", "通过", "过程", "过去", "经过", "不过"];
+      var CONF_WORDS = ["要不然", "其实", "实际", "实在", "确实", "即使", "及时", "甚至", "竟然", "仍然", "尤其", "否则", "是否", "难道", "到底", "既然"];
+
+      /* Returns [{start,end,kind,key}] — character ranges to highlight inside one token. */
+      function findHighlights(text) {
+        var out = [];
+        function add(s, e, kind, key) {
+          for (var i = 0; i < out.length; i++) { if (s < out[i].end && e > out[i].start) return; }
+          out.push({ start: s, end: e, kind: kind, key: key });
+        }
+        if (text === "是很正常的" || text === "是不够的") { add(0, text.length, "gram", "shide"); return out; }
+        CONF_WORDS.forEach(function (w) {
+          var idx = text.indexOf(w);
+          if (idx >= 0) add(idx, idx + w.length, "conf", w);
+        });
+        var yi = text.indexOf("越来越");
+        if (yi >= 0) add(yi, yi + 3, "gram", "yue");
+        var i, ch;
+        for (i = 0; i < text.length; i++) {
+          if (text[i] === "过") {
+            var comp = (i > 0 ? text[i - 1] : "") + "过";
+            if (GUO_COMPOUNDS.indexOf(comp) < 0) add(i, i + 1, "gram", "guo");
+          }
+        }
+        for (i = 0; i < text.length; i++) {
+          if (text[i] === "了") add(i, i + 1, "gram", "le");
+        }
+        out.sort(function (a, b) { return a.start - b.start; });
+        return out;
+      }
+
+      function sentenceFor(paraIdx, tokenIdx) {
+        if (!article || paraIdx < 0 || !article.paragraphs || !article.paragraphs[paraIdx]) return "";
+        var toks = article.paragraphs[paraIdx].tokens || [];
+        if (!toks.length) return "";
+        var endPunct = /[。！？；…]$/;
+        var s = Math.min(tokenIdx, toks.length - 1);
+        while (s > 0 && !endPunct.test((toks[s - 1].w || "").trim())) s--;
+        var e = Math.min(tokenIdx, toks.length - 1);
+        while (e < toks.length - 1 && !endPunct.test((toks[e].w || "").trim())) e++;
+        var out = "";
+        for (var i = s; i <= e; i++) out += toks[i].w;
+        return out;
+      }
+
+      function buildHzWithHighlights(hz, token, hls, paraIdx, tokenIdx) {
+        var text = token.w, pos = 0;
+        hls.forEach(function (h) {
+          if (h.start > pos) hz.appendChild(document.createTextNode(text.slice(pos, h.start)));
+          var s = el("span", h.kind === "conf" ? "hl hl-conf" : "hl hl-gram", text.slice(h.start, h.end));
+          s.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            if (h.kind === "conf") openConfSheet(h.key);
+            else openGrammarSheet(h.key, paraIdx, tokenIdx);
+          });
+          hz.appendChild(s);
+          pos = h.end;
+        });
+        if (pos < text.length) hz.appendChild(document.createTextNode(text.slice(pos)));
+      }
+
+      function extraDl(rows) {
+        var dl = el("dl");
+        rows.forEach(function (r) {
+          var row = el("div", "row");
+          row.appendChild(el("dt", null, r[0]));
+          row.appendChild(el("dd", null, r[1]));
+          dl.appendChild(row);
+        });
+        return dl;
+      }
+
+      function openConfSheet(key) {
+        var d = CONFUSABLES[key];
+        if (!d) return;
+        selectedToken = { w: key, py: d.py, vi: d.vi, hv: d.hv };
+        renderTokens();
+        $("sheet-kind").textContent = "Từ dễ nhầm";
+        $("sheet-word").textContent = key;
+        $("sheet-py").textContent = d.py;
+        $("sheet-gloss").hidden = false;
+        $("sheet-nogloss").hidden = true;
+        $("sheet-vi").textContent = d.vi;
+        $("sheet-hv").textContent = d.hv;
+        var rows = [];
+        if (d.rivals && d.rivals.length) {
+          var rivalText = d.rivals.map(function (r) {
+            var rd = CONFUSABLES[r];
+            return rd ? r + " (" + rd.py + "): " + rd.vi : r;
+          }).join(" · ");
+          rows.push(["Từ dễ nhầm", rivalText]);
+        }
+        if (d.diff) rows.push(["Điểm khác nhau", d.diff]);
+        if (d.ex) rows.push(["Ví dụ", d.ex]);
+        var extra = $("sheet-extra");
+        extra.innerHTML = "";
+        if (rows.length) extra.appendChild(extraDl(rows));
+        $("sheet-save").hidden = false;
+        syncSheetSave();
+        $("sheet-root").hidden = false;
+      }
+
+      function openGrammarSheet(key, paraIdx, tokenIdx) {
+        var g = GRAMMAR_POINTS[key];
+        if (!g) return;
+        selectedToken = null;
+        $("sheet-kind").textContent = "Điểm ngữ pháp";
+        $("sheet-word").textContent = g.name;
+        $("sheet-py").textContent = g.py;
+        $("sheet-gloss").hidden = true;
+        $("sheet-nogloss").hidden = true;
+        var sentence = sentenceFor(paraIdx, tokenIdx) || g.ex;
+        var rows = [["Giải thích", g.desc]];
+        if (sentence) rows.push(["Ví dụ trong bài", sentence]);
+        var extra = $("sheet-extra");
+        extra.innerHTML = "";
+        extra.appendChild(extraDl(rows));
+        $("sheet-save").hidden = true;
+        $("sheet-root").hidden = false;
+      }
+
+      /* ---------------- distinguish quiz (article 69 only, in-session state) ---------------- */
+      var DIST_QUIZ = [
+        { q: "____，风险没有他们说的那么大，对比一下就知道了。", options: ["其实", "实际", "实在", "确实"], answer: 0,
+          explain: "其实 tiết lộ sự thật trái với dự đoán; 实际 đi với danh từ chỉ sự thật khách quan." },
+        { q: "中国经济的增长____领先。", options: ["仍然", "竟然", "甚至", "及时"], answer: 0,
+          explain: "仍然 = vẫn, nói về sự tiếp tục." },
+        { q: "这在全球历史上没有____。", options: ["过", "了", "着", "的"], answer: 0,
+          explain: "没有过 = chưa từng xảy ra (kinh nghiệm); 了 chỉ hành động đã hoàn thành." }
+      ];
+      var distState = [];
+
+      function renderDistQuiz() {
+        var host = $("r-distquiz");
+        host.innerHTML = "";
+        distState = DIST_QUIZ.map(function () { return null; });
+        if (currentArticleId !== SAMPLE_ARTICLE_ID) { host.hidden = true; return; }
+        host.hidden = false;
+        host.appendChild(el("h2", "dist-title", "Luyện phân biệt"));
+        host.appendChild(el("p", "dist-sub", "Chọn từ đúng cho mỗi câu — cả 3 câu đều lấy từ chính bài này."));
+        DIST_QUIZ.forEach(function (item, qi) {
+          var block = el("div", "dist-q");
+          block.appendChild(el("p", "dist-q-text font-zh", "Câu " + (qi + 1) + ": " + item.q));
+          var opts = el("div", "dist-opts");
+          var fb = el("p", "dist-fb");
+          fb.hidden = true;
+          item.options.forEach(function (opt, oi) {
+            var b = el("button", "dist-opt font-zh", opt);
+            b.type = "button";
+            b.addEventListener("click", function () {
+              if (distState[qi] !== null) return;
+              distState[qi] = oi;
+              var correct = oi === item.answer;
+              opts.querySelectorAll(".dist-opt").forEach(function (x, xi) {
+                x.disabled = true;
+                if (xi === item.answer) x.classList.add("correct");
+                else if (xi === oi) x.classList.add("wrong");
+              });
+              fb.hidden = false;
+              fb.className = "dist-fb " + (correct ? "ok" : "bad");
+              fb.textContent = correct ? "✓ Đúng." : "✗ Sai. Đáp án đúng: " + item.options[item.answer] + ".";
+              fb.appendChild(el("span", "expl", item.explain));
+              updateDistScore();
+            });
+            opts.appendChild(b);
+          });
+          block.appendChild(opts);
+          block.appendChild(fb);
+          host.appendChild(block);
+        });
+        var score = el("p", "dist-score");
+        score.id = "dist-score";
+        host.appendChild(score);
+        updateDistScore();
+      }
+      function updateDistScore() {
+        var s = $("dist-score");
+        if (!s) return;
+        var answered = 0, correct = 0;
+        distState.forEach(function (v, i) {
+          if (v !== null) { answered++; if (v === DIST_QUIZ[i].answer) correct++; }
+        });
+        s.textContent = answered === DIST_QUIZ.length
+          ? "Kết quả: " + correct + "/3"
+          : (answered ? "Đã làm " + answered + "/3 câu · đúng " + correct : "");
+      }
 
       function tokenLists() {
         var lists = [{ para: -1, tokens: (article && article.title_tokens) || [] }];
@@ -658,52 +803,28 @@
         return lists;
       }
 
-      var SENTENCE_END = /[。！？；…]$/;
-      function splitSentences(tokens) {
-        var out = [];
-        var cur = [];
-        (tokens || []).forEach(function (t) {
-          cur.push(t);
-          if (SENTENCE_END.test((t.w || "").trim())) { out.push(cur); cur = []; }
-        });
-        if (cur.length) out.push(cur);
-        return out;
-      }
-
       function renderTokens() {
         if (!article) return;
         var titleHost = $("r-title");
         titleHost.innerHTML = "";
-        titleHost.appendChild(buildTokenSpan(article.title_tokens || [], "title-tokens", -1, 0));
-        var titleVi = $("r-title-vi");
-        titleVi.hidden = !(showVi && article.translation_title_vi);
-        titleVi.textContent = article.translation_title_vi || "";
+        titleHost.appendChild(buildTokenSpan(article.title_tokens || [], "title-tokens", -1));
         var host = $("r-paragraphs");
         host.innerHTML = "";
         (article.paragraphs || []).forEach(function (p, i) {
-          var para = el("div", "para");
-          var offset = 0;
-          splitSentences(p.tokens || []).forEach(function (sentTokens, k) {
-            var sent = el("div", "sent");
-            sent.appendChild(buildTokenSpan(sentTokens, "body-tokens", i, offset));
-            offset += sentTokens.length;
-            if (showVi && p.sent_vi && p.sent_vi[k]) {
-              sent.appendChild(el("div", "sent-vi", p.sent_vi[k]));
-            }
-            para.appendChild(sent);
-          });
+          var para = el("p", "para");
+          para.appendChild(buildTokenSpan(p.tokens || [], "body-tokens", i));
           host.appendChild(para);
         });
+        updateSpeakingHighlight();
       }
 
-      function buildTokenSpan(tokens, sizeCls, paraIdx, idxOffset) {
-        var span = el("span", "tokens " + sizeCls);
+      function buildTokenSpan(tokens, sizeCls, paraIdx) {
+        var span = el("span", "tokens " + sizeCls + (showVi ? " with-vi" : " no-vi"));
         span.dataset.para = paraIdx;
         tokens.forEach(function (t, i) {
-          var gi = i + (idxOffset || 0);
           if (!t.py) {
             var punct = el("span", "tok-punct");
-            punct.dataset.idx = gi;
+            punct.dataset.idx = i;
             if (showPinyin) punct.appendChild(el("span", "py py-spacer", "·"));
             punct.appendChild(el("span", "hz font-zh", t.w));
             span.appendChild(punct);
@@ -711,11 +832,16 @@
           }
           var b = el("button", "tok");
           b.type = "button";
-          b.dataset.idx = gi;
+          b.dataset.idx = i;
           b.setAttribute("aria-label", "Tra cụm từ " + t.w);
           if (selectedToken && selectedToken.w === t.w) b.classList.add("active");
           if (showPinyin) b.appendChild(el("span", "py", t.py));
-          b.appendChild(el("span", "hz font-zh", t.w));
+          var hz = el("span", "hz font-zh");
+          var hls = (currentArticleId === SAMPLE_ARTICLE_ID && paraIdx >= 0) ? findHighlights(t.w) : [];
+          if (hls.length) buildHzWithHighlights(hz, t, hls, paraIdx, i);
+          else hz.textContent = t.w;
+          b.appendChild(hz);
+          if (showVi && t.vi) b.appendChild(el("span", "vi", t.vi));
           b.addEventListener("click", function () { openSheet(t); });
           span.appendChild(b);
         });
@@ -729,6 +855,25 @@
       }
       $("toggle-pinyin").addEventListener("click", function () { showPinyin = !showPinyin; syncToggles(); renderTokens(); });
       $("toggle-vi").addEventListener("click", function () { showVi = !showVi; syncToggles(); renderTokens(); });
+
+      /* full translation */
+      $("btn-full").addEventListener("click", function () {
+        showFull = !showFull;
+        $("btn-full").setAttribute("aria-expanded", showFull ? "true" : "false");
+        $("btn-full").textContent = showFull ? "Ẩn bản dịch toàn bài" : "Xem bản dịch toàn bài (tiếng Việt)";
+        $("r-translation").hidden = !showFull;
+      });
+      function renderTranslation() {
+        var host = $("r-translation");
+        host.innerHTML = "";
+        var tr = (article && article.translation_vi) || [];
+        if (!tr.length) {
+          host.appendChild(el("p", null, "Bài này chưa có bản dịch toàn bài."));
+          return;
+        }
+        if (article.translation_title_vi) host.appendChild(el("p", "t-title", article.translation_title_vi));
+        tr.forEach(function (p) { host.appendChild(el("p", null, p)); });
+      }
 
       /* generation timing card */
       var genOpen = false;
@@ -778,123 +923,15 @@
         body.appendChild(ol);
       }
 
-      /* new words preview (collapsible, like the timing card) */
-      // Distinct HSK 5 tokens in this article, in order of first appearance.
-      // HSK 5 is the new level for an HSK 4 reader, and the HSK 5 ramp caps
-      // distinct new HSK 5 words per article, so this is the preview list.
-      // Only genuinely hard words stay: a phrase that merely contains an
-      // HSK 5 sub-word but splits fully into HSK 1-4 words (e.g. 两个人 via
-      // 个人) is easy and dropped. An exact HSK 5 word always stays.
-      function segmentableEasy(w) {
-        if (typeof HSK_LEVELS === "undefined") return false;
-        var n = w.length, ok = [], i, len;
-        for (i = 0; i <= n; i++) ok.push(false);
-        ok[0] = true;
-        for (i = 0; i < n; i++) {
-          if (!ok[i]) continue;
-          for (len = n - i; len >= 1; len--) {
-            var lv = HSK_LEVELS[w.slice(i, i + len)];
-            if (lv && lv <= 4) ok[i + len] = true;
-          }
-        }
-        return ok[n];
-      }
-      var nwOpen = false;
-      $("nw-head").addEventListener("click", function () {
-        nwOpen = !nwOpen;
-        $("nw-head").setAttribute("aria-expanded", nwOpen ? "true" : "false");
-        $("nw-chev").classList.toggle("open", nwOpen);
-        $("nw-body").hidden = !nwOpen;
-      });
-      function renderNewWords() {
-        var host = $("newwords"), body = $("nw-body");
-        nwOpen = false;
-        $("nw-head").setAttribute("aria-expanded", "false");
-        $("nw-chev").classList.remove("open");
-        body.hidden = true;
-        body.innerHTML = "";
-        if (!article) { host.hidden = true; return; }
-        var seen = {}, list = [];
-        tokenLists().forEach(function (l) {
-          (l.tokens || []).forEach(function (t) {
-            var w = t.w || "";
-            if (!w || seen[w] || !t.vi || !t.vi.trim()) return;
-            var hsk = hskLevelOf(w);
-            if (!hsk || hsk.level !== 5) return;
-            if (hsk.word !== w && segmentableEasy(w)) return;
-            seen[w] = true;
-            list.push(t);
-          });
-        });
-        if (!list.length) { host.hidden = true; return; }
-        host.hidden = false;
-        $("nw-count").textContent = list.length + " từ HSK 5";
-        list.forEach(function (t) {
-          var row = el("button", "nw-row");
-          row.type = "button";
-          var top = el("span", "nw-top");
-          top.appendChild(el("span", "nw-w font-zh", t.w));
-          top.appendChild(el("span", "nw-py", t.py || ""));
-          top.appendChild(el("span", "chip lvl5 nw-lv", "HSK 5"));
-          row.appendChild(top);
-          row.appendChild(el("span", "nw-vi", t.vi || ""));
-          row.addEventListener("click", function () { openSheet(t); });
-          body.appendChild(row);
-        });
-      }
-
       /* ---------------- word sheet ---------------- */
-      // HSK level of a tapped word (HSK_LEVELS from hsk-levels.js).
-      // Exact match first; else the longest HSK word (2+ chars) inside the
-      // phrase, so a compound phrase still shows the level of its key word.
-      function hskLevelOf(w) {
-        if (!w || typeof HSK_LEVELS === "undefined") return null;
-        var lv = HSK_LEVELS[w];
-        if (lv) return { level: lv, word: w };
-        var best = null;
-        for (var len = w.length; len >= 2; len--) {
-          for (var i = 0; i + len <= w.length; i++) {
-            var sub = w.slice(i, i + len);
-            var l2 = HSK_LEVELS[sub];
-            if (l2 && (!best || l2 > best.level)) best = { level: l2, word: sub };
-          }
-          if (best) return best;
-        }
-        return null;
-      }
-      // The sentence the tapped token belongs to (for the flashcard example).
-      function sentenceOfToken(token) {
-        if (!article) return null;
-        var lists = tokenLists();
-        for (var li = 0; li < lists.length; li++) {
-          var toks = lists[li].tokens;
-          var idx = toks.indexOf(token);
-          if (idx === -1) continue;
-          var sents = splitSentences(toks);
-          var off = 0;
-          for (var k = 0; k < sents.length; k++) {
-            if (idx >= off && idx < off + sents[k].length) {
-              var st = sents[k];
-              var zh = st.map(function (x) { return x.w || ""; }).join("");
-              var py = st.map(function (x) { return x.py || ""; }).filter(Boolean).join(" ");
-              var vi = "";
-              if (lists[li].para === -1) vi = article.translation_title_vi || "";
-              else { var p = (article.paragraphs || [])[lists[li].para]; vi = (p && p.sent_vi && p.sent_vi[k]) || ""; }
-              return { zh: zh, py: py, vi: vi };
-            }
-            off += sents[k].length;
-          }
-        }
-        return null;
-      }
       function openSheet(token) {
         selectedToken = token;
         renderTokens();
+        $("sheet-extra").innerHTML = "";
+        $("sheet-save").hidden = false;
         $("sheet-kind").textContent = [...token.w].length > 1 ? "Cụm từ" : "Từ đơn";
         $("sheet-word").textContent = token.w;
         $("sheet-py").textContent = token.py || "";
-        var hsk = hskLevelOf(token.w);
-        $("sheet-hsk").textContent = hsk ? (hsk.word === token.w ? "HSK " + hsk.level : "HSK " + hsk.level + " · từ “" + hsk.word + "”") : "Ngoài HSK 1–6";
         var hasGloss = !!(token.vi && token.vi.trim());
         $("sheet-gloss").hidden = !hasGloss;
         $("sheet-nogloss").hidden = hasGloss;
@@ -920,13 +957,7 @@
       $("sheet-save").addEventListener("click", function () {
         if (!selectedToken) return;
         if (isSaved(selectedToken.w)) removeWord(selectedToken.w);
-        else {
-          var sent = sentenceOfToken(selectedToken);
-          var rec = { word: selectedToken.w, pinyin: selectedToken.py, vietnamese: selectedToken.vi, hanviet: selectedToken.hv,
-            exZh: sent ? sent.zh : "", exPinyin: sent ? sent.py : "", exVi: sent ? sent.vi : "",
-            source: article ? ("news:" + article.id) : "", savedAt: Date.now() };
-          saveWord(rec);
-        }
+        else saveWord({ word: selectedToken.w, pinyin: selectedToken.py, vietnamese: selectedToken.vi, hanviet: selectedToken.hv });
         syncSheetSave();
         if (!views.saved.hidden) renderSaved();
       });
@@ -957,91 +988,314 @@
         });
       }
 
+      /* ---------------- speech: segments from tokens ---------------- */
+      var SENTENCE_END = /[。！？；…]$/;
+      function buildSegments() {
+        var segs = [];
+        tokenLists().forEach(function (list) {
+          var start = 0, text = "";
+          list.tokens.forEach(function (tok, i) {
+            if (text === "") start = i;
+            text += tok.w;
+            if (SENTENCE_END.test(tok.w.trim())) {
+              var t = text.trim();
+              if (t) segs.push({ text: t, para: list.para, start: start, end: i });
+              text = "";
+            }
+          });
+          var rest = text.trim();
+          if (rest) segs.push({ text: rest, para: list.para, start: start, end: list.tokens.length - 1 });
+        });
+        return segs;
+      }
+
+      /* ---------------- speech engine ----------------
+         Two modes:
+         - "mp3": segments have public_url (articles 7–24). All files are
+           joined into ONE blob track played through ONE <audio> element
+           with a single play() inside the tap (same approach as the
+           original webapp); highlight follows currentTime against the
+           stored start_ms/duration_ms. Falls back to per-file playback
+           if the join fails.
+         - "tts": no MP3s (articles 25–35). Device speechSynthesis zh-CN,
+           first utterance spoken synchronously inside the tap handler. */
+      var speech = {
+        mode: null,            // "mp3" | "tts" | null
+        status: "loading",     // loading | ready | playing | paused | error
+        segments: [],          // token-based segments for highlight (tts) — mp3 uses audioSegs mapping
+        segIdx: -1,
+        rate: 1,
+        audio: null,
+        trackUrl: null,
+        loadedSrc: null,
+        buildPromise: null,
+        wantPlay: false,
+        pendingSeg: 0,
+        ttsIdx: 0,
+        voiceName: null
+      };
+
+      function setSeg(idx) {
+        speech.segIdx = idx;
+        updateSpeakingHighlight();
+        updatePlayerUI();
+        if (idx >= 0) scrollSpeakingIntoView();
+      }
+      function updateSpeakingHighlight() {
+        var active = null;
+        if (speech.segIdx >= 0) {
+          if (speech.mode === "mp3" && audioSegs && audioSegs[speech.segIdx]) {
+            var s = audioSegs[speech.segIdx];
+            active = { para: s.para, start: s.token_start, end: s.token_end };
+          } else if (speech.segments[speech.segIdx]) {
+            active = speech.segments[speech.segIdx];
+          }
+        }
+        document.querySelectorAll("#view-reader .tokens").forEach(function (span) {
+          var para = parseInt(span.dataset.para, 10);
+          span.querySelectorAll("[data-idx]").forEach(function (node) {
+            var i = parseInt(node.dataset.idx, 10);
+            var on = !!active && active.para === para && i >= active.start && i <= active.end;
+            node.classList.toggle("speaking", on);
+          });
+        });
+      }
+      function scrollSpeakingIntoView() {
+        var node = document.querySelector("#view-reader .speaking");
+        if (!node) return;
+        var r = node.getBoundingClientRect();
+        if (r.top < 90 || r.bottom > window.innerHeight - 110) {
+          node.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+      function totalSegs() {
+        return speech.mode === "mp3" && audioSegs ? audioSegs.length : speech.segments.length;
+      }
+      function updatePlayerUI() {
+        var btn = $("btn-play");
+        var note = $("player-note");
+        btn.disabled = speech.status === "loading";
+        $("btn-stop").hidden = !(speech.status === "playing" || speech.status === "paused");
+        var label = "▶ Nghe đọc bài";
+        if (speech.status === "playing") label = "❚❚ Tạm dừng";
+        else if (speech.status === "paused") label = "▶ Đọc tiếp";
+        else if (speech.status === "loading") label = "Đang chuẩn bị…";
+        else if (speech.status === "error") label = "↻ Thử lại";
+        btn.textContent = label;
+        var msg = "";
+        if (speech.segIdx >= 0 && totalSegs() > 0) msg = "Đang đọc câu " + (speech.segIdx + 1) + "/" + totalSegs() + ".";
+        else if (speech.status === "loading") msg = "Đang chuẩn bị giọng đọc…";
+        else if (speech.status === "ready") msg = speech.mode === "mp3" ? "Giọng đọc đã sẵn sàng — bấm là nghe ngay." : "Bài này chưa có tệp ghi âm — sẽ đọc bằng giọng máy tiếng Trung trên thiết bị của bạn.";
+        else if (speech.status === "error") msg = "Chưa phát được giọng đọc cho bài này.";
+        else msg = "Đọc cả bài bằng tiếng Trung, câu đang đọc được tô sáng.";
+        if (speech.mode === "mp3" && speech.status !== "loading") msg += " Giọng: giọng ghi âm sẵn của bài.";
+        else if (speech.mode === "tts" && speech.status !== "loading") msg += " Giọng: giọng máy trên thiết bị (tiếng Trung).";
+        note.textContent = msg;
+        note.classList.toggle("warn", speech.status === "error");
+      }
+      document.querySelectorAll("#rates .rate-btn").forEach(function (b) {
+        b.addEventListener("click", function () {
+          speech.rate = parseFloat(b.dataset.rate);
+          document.querySelectorAll("#rates .rate-btn").forEach(function (x) {
+            x.setAttribute("aria-pressed", x === b ? "true" : "false");
+          });
+          if (speech.audio) speech.audio.playbackRate = speech.rate;
+        });
+      });
+
+      function ensureAudio() {
+        if (speech.audio) return speech.audio;
+        var a = new Audio();
+        a.preload = "auto";
+        a.onended = function () {
+          if (!speech.trackUrl && speech.segIdx >= 0) speech.pendingSeg = speech.segIdx + 1;
+          speech.status = "ready";
+          setSeg(-1);
+        };
+        a.ontimeupdate = function () {
+          if (!speech.trackUrl || !audioSegs) return;
+          var t = a.currentTime * 1000;
+          var idx = -1;
+          for (var i = 0; i < audioSegs.length; i++) {
+            var s = audioSegs[i];
+            if (t >= s.start_ms && t < s.start_ms + s.duration_ms) { idx = i; break; }
+          }
+          if (idx < 0 && audioSegs.length) {
+            var last = audioSegs[audioSegs.length - 1];
+            if (t >= last.start_ms) idx = audioSegs.length - 1;
+          }
+          if (idx !== speech.segIdx) setSeg(idx);
+        };
+        a.onerror = function () {
+          if (speech.loadedSrc) { speech.status = "error"; setSeg(-1); }
+        };
+        speech.audio = a;
+        return a;
+      }
+
+      function stripId3v2(buf) {
+        var b = new Uint8Array(buf);
+        if (b.length > 10 && b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) {
+          var size = ((b[6] || 0) & 0x7f) * 0x200000 + ((b[7] || 0) & 0x7f) * 0x4000 + ((b[8] || 0) & 0x7f) * 0x80 + ((b[9] || 0) & 0x7f);
+          var total = 10 + size + ((b[5] || 0) & 0x10 ? 10 : 0);
+          if (total > 0 && total < b.length) return buf.slice(total);
+        }
+        return buf;
+      }
+      function buildTrack() {
+        if (speech.trackUrl) return Promise.resolve(true);
+        if (speech.buildPromise) return speech.buildPromise;
+        if (!audioSegs || !audioSegs.length || audioSegs.some(function (s) { return !s.public_url; })) return Promise.resolve(false);
+        var p = (async function () {
+          try {
+            var bufs = [];
+            for (var i = 0; i < audioSegs.length; i++) {
+              var res = await fetch(audioSegs[i].public_url);
+              if (!res.ok) return false;
+              bufs.push(stripId3v2(await res.arrayBuffer()));
+            }
+            speech.trackUrl = URL.createObjectURL(new Blob(bufs, { type: "audio/mpeg" }));
+            return true;
+          } catch (e) { return false; }
+          finally { speech.buildPromise = null; }
+        })();
+        speech.buildPromise = p;
+        return p;
+      }
+      function playTrack() {
+        if (!speech.trackUrl) return false;
+        speech.pendingSeg = 0;
+        var a = ensureAudio();
+        if (speech.loadedSrc !== speech.trackUrl) { a.src = speech.trackUrl; speech.loadedSrc = speech.trackUrl; }
+        a.playbackRate = speech.rate;
+        try { a.currentTime = 0; } catch (e) {}
+        speech.status = "playing";
+        setSeg(-1);
+        a.play().catch(function () { if (speech.segIdx < 0) { speech.status = "ready"; updatePlayerUI(); } });
+        return true;
+      }
+      function playOneSegment(i) {
+        var s = audioSegs && audioSegs[i];
+        if (!s || !s.public_url) return false;
+        var a = ensureAudio();
+        a.src = s.public_url;
+        speech.loadedSrc = s.public_url;
+        a.playbackRate = speech.rate;
+        speech.status = "playing";
+        setSeg(i);
+        a.play().catch(function () { speech.status = "ready"; updatePlayerUI(); });
+        return true;
+      }
+      function startMp3Playback() {
+        if (playTrack()) { speech.wantPlay = false; return; }
+        buildTrack().then(function (ok) {
+          if (!speech.wantPlay) return;
+          speech.wantPlay = false;
+          if (ok) { if (!playTrack()) playOneSegment(0); }
+          else playOneSegment(Math.min(speech.pendingSeg, (audioSegs || []).length - 1));
+        });
+      }
+
+      /* ---- TTS fallback ---- */
+      function ttsSpeakFrom(idx) {
+        if (!("speechSynthesis" in window)) { speech.status = "error"; updatePlayerUI(); return; }
+        speech.ttsIdx = idx;
+        var seg = speech.segments[idx];
+        if (!seg) { speech.status = "ready"; setSeg(-1); return; }
+        var u = new SpeechSynthesisUtterance(seg.text);
+        u.lang = "zh-CN";
+        u.rate = speech.rate;
+        var voices = speechSynthesis.getVoices();
+        var zh = voices.filter(function (v) { return /^zh/i.test(v.lang); })[0];
+        if (zh) u.voice = zh;
+        u.onend = function () {
+          if (speech.status !== "playing") return;
+          if (speech.ttsIdx + 1 < speech.segments.length) ttsSpeakFrom(speech.ttsIdx + 1);
+          else { speech.status = "ready"; setSeg(-1); }
+        };
+        u.onerror = function (e) {
+          if (e.error === "interrupted" || e.error === "canceled") return;
+          if (speech.status === "playing" && speech.ttsIdx + 1 < speech.segments.length) ttsSpeakFrom(speech.ttsIdx + 1);
+          else if (speech.status === "playing") { speech.status = "ready"; setSeg(-1); }
+        };
+        speech.status = "playing";
+        setSeg(idx);
+        speechSynthesis.speak(u);
+      }
+
+      $("btn-play").addEventListener("click", function () {
+        if (speech.status === "playing") {
+          if (speech.mode === "mp3") { speech.audio && speech.audio.pause(); }
+          else if ("speechSynthesis" in window) speechSynthesis.pause();
+          speech.status = "paused";
+          updatePlayerUI();
+          return;
+        }
+        if (speech.status === "paused") {
+          speech.status = "playing";
+          updatePlayerUI();
+          if (speech.mode === "mp3") { var a = ensureAudio(); a.play().catch(function () { speech.status = "ready"; updatePlayerUI(); }); }
+          else if ("speechSynthesis" in window) speechSynthesis.resume();
+          return;
+        }
+        // ready / error → start from the top, synchronously in this tap
+        if (speech.mode === "mp3") {
+          speech.wantPlay = true;
+          startMp3Playback();
+        } else if (speech.mode === "tts") {
+          if ("speechSynthesis" in window) speechSynthesis.cancel();
+          ttsSpeakFrom(0);
+        } else {
+          speech.status = "error"; updatePlayerUI();
+        }
+      });
+      $("btn-stop").addEventListener("click", stopSpeech);
+      function stopSpeech() {
+        speech.wantPlay = false;
+        speech.pendingSeg = 0;
+        if (speech.audio) {
+          speech.audio.pause();
+          try { speech.audio.currentTime = 0; } catch (e) {}
+        }
+        if ("speechSynthesis" in window) { try { speechSynthesis.cancel(); } catch (e) {} }
+        if (speech.status === "playing" || speech.status === "paused") speech.status = speech.mode ? "ready" : "loading";
+        speech.segIdx = -1;
+        updateSpeakingHighlight();
+        updatePlayerUI();
+      }
+      function resetSpeech() {
+        stopSpeech();
+        if (speech.trackUrl) { URL.revokeObjectURL(speech.trackUrl); speech.trackUrl = null; }
+        speech.buildPromise = null;
+        speech.loadedSrc = null;
+        speech.mode = null;
+        speech.status = "loading";
+        speech.segments = [];
+        speech.segIdx = -1;
+        if (speech.audio) { speech.audio.removeAttribute("src"); try { speech.audio.load(); } catch (e) {} }
+        updatePlayerUI();
+      }
+
       /* ---------------- open article ---------------- */
       var openToken = 0;
-      /* ---------------- quiz hiểu bài ---------------- */
-      var quizData = null, quizPicked = [], quizChecked = false, quizToken = 0;
-      function loadQuiz(id) {
-        var my = ++quizToken;
-        quizData = null; quizPicked = []; quizChecked = false;
-        $("quiz-section").hidden = true;
-        $("quiz-body").innerHTML = "";
-        sbFetch("/rest/v1/quizzes?select=questions&article_id=eq." + id).then(function (rows) {
-          if (my !== quizToken) return;
-          if (!rows || !rows.length || !rows[0].questions || !rows[0].questions.length) return;
-          quizData = rows[0].questions;
-          quizPicked = quizData.map(function () { return -1; });
-          renderQuiz();
-          $("quiz-section").hidden = false;
-        }).catch(function () { /* no quiz yet: section stays hidden */ });
-      }
-      function renderQuiz() {
-        var body = $("quiz-body");
-        body.innerHTML = "";
-        quizData.forEach(function (q, qi) {
-          var block = el("div", "quiz-q");
-          block.appendChild(el("div", "quiz-question font-zh", (qi + 1) + ". " + q.question));
-          (q.options || []).forEach(function (opt, oi) {
-            var b = el("button", "quiz-opt font-zh", opt);
-            b.type = "button";
-            if (quizPicked[qi] === oi) b.classList.add("picked");
-            if (quizChecked) {
-              b.disabled = true;
-              if (oi === q.answerIndex) b.classList.add("correct");
-              else if (quizPicked[qi] === oi) b.classList.add("wrong");
-            }
-            b.addEventListener("click", function () {
-              if (quizChecked) return;
-              quizPicked[qi] = oi;
-              renderQuiz();
-            });
-            block.appendChild(b);
-          });
-          if (quizChecked) {
-            var ok = quizPicked[qi] === q.answerIndex;
-            block.appendChild(el("div", "quiz-result", ok ? "✓ Đúng" : "✗ Sai — đáp án đúng: " + q.options[q.answerIndex]));
-            if (q.explanationVi) block.appendChild(el("div", "quiz-expl", q.explanationVi));
-          }
-          body.appendChild(block);
-        });
-        var actions = el("div", "quiz-actions");
-        if (!quizChecked) {
-          var check = el("button", "quiz-check", "Kiểm tra");
-          check.type = "button";
-          check.disabled = quizPicked.some(function (p) { return p < 0; });
-          check.addEventListener("click", function () {
-            quizChecked = true;
-            renderQuiz();
-            var n = quizData.filter(function (q, i) { return quizPicked[i] === q.answerIndex; }).length;
-            var score = el("div", "quiz-score", "Bạn đúng " + n + "/" + quizData.length + " câu.");
-            $("quiz-body").insertBefore(score, $("quiz-body").firstChild);
-            window.scrollTo({ top: $("quiz-section").offsetTop - 12, behavior: "smooth" });
-          });
-          actions.appendChild(check);
-        } else {
-          var retry = el("button", "quiz-check", "Làm lại");
-          retry.type = "button";
-          retry.addEventListener("click", function () {
-            quizPicked = quizData.map(function () { return -1; });
-            quizChecked = false;
-            renderQuiz();
-          });
-          actions.appendChild(retry);
-        }
-        body.appendChild(actions);
-      }
       function openArticle(id) {
         currentArticleId = id;
         var my = ++openToken;
+        resetSpeech();
         selectedToken = null;
-        showPinyin = false;   // Pinyin starts hidden on every open (default off since 2026-11-29)
+        showPinyin = false;
         showVi = false;   // Nghĩa starts hidden on every open
+        showFull = false;
         syncToggles();
+        $("btn-full").setAttribute("aria-expanded", "false");
+        $("btn-full").textContent = "Xem bản dịch toàn bài (tiếng Việt)";
+        $("r-translation").hidden = true;
         $("reader-loading").hidden = false;
         $("reader-error").hidden = true;
         $("reader-body").hidden = true;
 
         var cachedArticle = lsGet(LS_ARTICLE_PREFIX + id);
+        var cachedAudio = lsGet(LS_AUDIO_PREFIX + id);
         var articlePromise = cachedArticle
           ? Promise.resolve(cachedArticle)
           : sbFetch("/rest/v1/articles?select=*&id=eq." + id).then(function (rows) {
@@ -1049,24 +1303,36 @@
               lsSet(LS_ARTICLE_PREFIX + id, rows[0]);
               return rows[0];
             });
-        articlePromise.then(function (row) {
+        var audioPromise = cachedAudio
+          ? Promise.resolve(cachedAudio)
+          : sbFetch("/rest/v1/audio_segments?select=idx,para,token_start,token_end,text,public_url,duration_ms,start_ms&article_id=eq." + id + "&order=idx.asc")
+              .then(function (rows) { lsSet(LS_AUDIO_PREFIX + id, rows); return rows; })
+              .catch(function () { return null; });
+
+        Promise.all([articlePromise, audioPromise]).then(function (results) {
           if (my !== openToken) return;
-          article = row;
+          article = results[0];
+          audioSegs = results[1];
           $("reader-loading").hidden = true;
           $("reader-body").hidden = false;
           $("r-category").textContent = article.category || "";
-          $("r-level").textContent = "HSK " + (article.level || 4);
-          $("r-level").className = "chip" + ((article.level || 4) === 5 ? " lvl5" : "");
-          $("r-num").textContent = "Bài " + article.id;
           $("r-source").textContent = (article.source_name || "") + (article.source_pub_at ? " · " + formatPub(article.source_pub_at) : "");
           $("r-source-name").textContent = article.source_name || "";
           var link = $("r-source-link");
           link.textContent = article.source_title || "";
           link.href = article.source_url || "#";
           renderTokens();
-          renderNewWords();
+          renderTranslation();
           renderGeneration();
-          loadQuiz(article.id);
+          $("r-sample-legend").hidden = id !== SAMPLE_ARTICLE_ID;
+          renderDistQuiz();
+          // speech setup
+          speech.segments = buildSegments();
+          var hasMp3 = !!(audioSegs && audioSegs.length && audioSegs.some(function (s) { return !!s.public_url; }));
+          speech.mode = hasMp3 ? "mp3" : "tts";
+          speech.status = "ready";
+          updatePlayerUI();
+          if (hasMp3) buildTrack(); // assemble in background so the tap is one play()
         }).catch(function () {
           if (my !== openToken) return;
           $("reader-loading").hidden = true;
@@ -1090,13 +1356,12 @@
       $("btn-saved-home").addEventListener("click", function () { location.hash = "#/saved"; });
       $("btn-saved-reader").addEventListener("click", function () { location.hash = "#/saved"; });
       document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); });
+      if ("speechSynthesis" in window) { try { speechSynthesis.getVoices(); } catch (e) {} }
 
       /* ---------------- boot ---------------- */
       renderSavedCounts();
       loadList();
       route();
-      fcFlush();
-      window.addEventListener("online", fcFlush);
     })();
     </script>
   </body>
