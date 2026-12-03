@@ -134,7 +134,7 @@
       .para { margin: 0 0 1.15rem; }
 
       /* ---------- sample feature: confusables + grammar (article 69 only) ---------- */
-      .hl { cursor: pointer; border-radius: 2px; }
+      .hl { cursor: default; border-radius: 2px; }
       .hl-conf {
         background: rgba(217, 138, 31, 0.22);
         box-shadow: inset 0 -2px 0 #d98a1f;
@@ -260,6 +260,7 @@
       .sheet .save-btn.saved { background: var(--surface); border: 1px solid var(--accent); color: var(--accent); }
       .sheet .save-btn:disabled { opacity: .4; }
       .sheet .no-gloss { margin-top: 1rem; font-size: 14px; line-height: 1.6; color: var(--dim); }
+      .sheet-extra-head { margin: 1rem 0 0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
 
       /* ---------- saved view ---------- */
       .saved-list { list-style: none; margin: .5rem 0 0; padding: 0; }
@@ -778,17 +779,13 @@
         return out;
       }
 
-      function buildHzWithHighlights(hz, token, hls, paraIdx, tokenIdx) {
+      /* Highlights are visual only: the tap bubbles to the token button, so the
+         unified word sheet opens (openSheet appends the contrast/grammar rows). */
+      function buildHzWithHighlights(hz, token, hls) {
         var text = token.w, pos = 0;
         hls.forEach(function (h) {
           if (h.start > pos) hz.appendChild(document.createTextNode(text.slice(pos, h.start)));
-          var s = el("span", h.kind === "conf" ? "hl hl-conf" : "hl hl-gram", text.slice(h.start, h.end));
-          s.addEventListener("click", function (ev) {
-            ev.stopPropagation();
-            if (h.kind === "conf") openConfSheet(h.key);
-            else openGrammarSheet(h.key, paraIdx, tokenIdx);
-          });
-          hz.appendChild(s);
+          hz.appendChild(el("span", h.kind === "conf" ? "hl hl-conf" : "hl hl-gram", text.slice(h.start, h.end)));
           pos = h.end;
         });
         if (pos < text.length) hz.appendChild(document.createTextNode(text.slice(pos)));
@@ -805,20 +802,12 @@
         return dl;
       }
 
-      function openConfSheet(key) {
+      /* Row builders for the extra section appended inside openSheet (article 69 only).
+         The standalone conf/grammar sheets are gone: one tap now shows the word
+         meaning first, then these rows below it. */
+      function confExtraRows(key) {
         var d = CONFUSABLES[key];
-        if (!d) return;
-        selectedToken = { w: key, py: d.py, vi: d.vi, hv: d.hv };
-        renderTokens();
-        $("sheet-kind").textContent = "Từ dễ nhầm";
-        $("sheet-word").textContent = key;
-        $("sheet-py").textContent = d.py;
-        $("sheet-gloss").hidden = false;
-        $("sheet-nogloss").hidden = true;
-        $("sheet-vi").textContent = d.vi;
-        $("sheet-hv").textContent = d.hv;
-        var hsk = hskLevelOf(key);
-        $("sheet-hsk").textContent = hsk ? (hsk.word === key ? "HSK " + hsk.level : "HSK " + hsk.level + " · từ “" + hsk.word + "”") : "Ngoài HSK 1–6";
+        if (!d) return [];
         var rows = [];
         if (d.rivals && d.rivals.length) {
           var rivalText = d.rivals.map(function (r) {
@@ -829,31 +818,16 @@
         }
         if (d.diff) rows.push(["Điểm khác nhau", d.diff]);
         if (d.ex) rows.push(["Ví dụ", d.ex]);
-        var extra = $("sheet-extra");
-        extra.innerHTML = "";
-        if (rows.length) extra.appendChild(extraDl(rows));
-        $("sheet-save").hidden = false;
-        syncSheetSave();
-        $("sheet-root").hidden = false;
+        return rows;
       }
 
-      function openGrammarSheet(key, paraIdx, tokenIdx) {
+      function gramExtraRows(key, paraIdx, tokenIdx) {
         var g = GRAMMAR_POINTS[key];
-        if (!g) return;
-        selectedToken = null;
-        $("sheet-kind").textContent = "Điểm ngữ pháp";
-        $("sheet-word").textContent = g.name;
-        $("sheet-py").textContent = g.py;
-        $("sheet-gloss").hidden = true;
-        $("sheet-nogloss").hidden = true;
+        if (!g) return [];
         var sentence = sentenceFor(paraIdx, tokenIdx) || g.ex;
         var rows = [["Giải thích", g.desc]];
         if (sentence) rows.push(["Ví dụ trong bài", sentence]);
-        var extra = $("sheet-extra");
-        extra.innerHTML = "";
-        extra.appendChild(extraDl(rows));
-        $("sheet-save").hidden = true;
-        $("sheet-root").hidden = false;
+        return rows;
       }
 
       /* ---------------- distinguish quiz (article 69 only, in-session state) ---------------- */
@@ -989,10 +963,10 @@
           if (showPinyin) b.appendChild(el("span", "py", t.py));
           var hz = el("span", "hz font-zh");
           var hls = (currentArticleId === SAMPLE_ARTICLE_ID && paraIdx >= 0) ? findHighlights(t.w) : [];
-          if (hls.length) buildHzWithHighlights(hz, t, hls, paraIdx, gi);
+          if (hls.length) buildHzWithHighlights(hz, t, hls);
           else hz.textContent = t.w;
           b.appendChild(hz);
-          b.addEventListener("click", function () { openSheet(t); });
+          b.addEventListener("click", function () { openSheet(t, paraIdx, gi); });
           span.appendChild(b);
         });
         return span;
@@ -1163,7 +1137,7 @@
         }
         return null;
       }
-      function openSheet(token) {
+      function openSheet(token, paraIdx, tokenIdx) {
         selectedToken = token;
         renderTokens();
         $("sheet-extra").innerHTML = "";
@@ -1178,6 +1152,21 @@
         $("sheet-nogloss").hidden = hasGloss;
         if (hasGloss) { $("sheet-vi").textContent = token.vi; $("sheet-hv").textContent = token.hv || ""; }
         syncSheetSave();
+        if (currentArticleId === SAMPLE_ARTICLE_ID && paraIdx >= 0) {
+          var hls = findHighlights(token.w);
+          var extra = $("sheet-extra");
+          hls.forEach(function (h) {
+            if (h.kind === "conf") {
+              var crows = confExtraRows(h.key);
+              if (crows.length) extra.appendChild(extraDl(crows));
+            } else {
+              var g = GRAMMAR_POINTS[h.key];
+              if (g) extra.appendChild(el("p", "sheet-extra-head font-zh", "Điểm ngữ pháp — " + g.name));
+              var grows = gramExtraRows(h.key, paraIdx, tokenIdx);
+              if (grows.length) extra.appendChild(extraDl(grows));
+            }
+          });
+        }
         $("sheet-root").hidden = false;
       }
       function syncSheetSave() {
