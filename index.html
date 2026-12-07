@@ -636,10 +636,37 @@
       /* ---------------- home list ---------------- */
       var levelFilter = 0;   // 0 = all, 4, 5
       var lastListRows = [];
+      // Tag % HSK 5 cho mỗi bài HSK 5: bài tạo trước quy tắc cố định 20%
+      // (2026-12-06 21:51 +07) theo thang cũ, mỗi 2 bài tăng 10 điểm
+      // (bài HSK 5 thứ 1-2 = 10%, 3-4 = 20%, ...); bài tạo sau đó cố định 20%.
+      var HSK5_FIXED_SINCE_MS = 1796568692000;
+      function hsk5PercentById(articles) {
+        var map = {};
+        var asc = articles.slice().sort(function (x, y) { return x.id - y.id; });
+        var n = 0;
+        asc.forEach(function (a) {
+          if ((a.level || 4) !== 5) return;
+          n++;
+          map[a.id] = (a.created_at_ms && a.created_at_ms > HSK5_FIXED_SINCE_MS)
+            ? 20
+            : Math.min(10 + 10 * Math.floor((n - 1) / 2), 100);
+        });
+        return map;
+      }
+      function hsk5PercentFromRow(row) {
+        // Đọc % từ nhãn bước viết lại, vd "đệm HSK 5: 80% HSK 4 · 20% HSK 5".
+        var steps = (row && row.generation && row.generation.steps) || [];
+        for (var i = 0; i < steps.length; i++) {
+          var m = /(\d+)% HSK 5/.exec(steps[i].label || "");
+          if (m) return parseInt(m[1], 10);
+        }
+        return null;
+      }
       function renderList(articles, fromCache) {
         var ul = $("article-list");
         ul.innerHTML = "";
         var shown = articles.filter(function (a) { return !levelFilter || (a.level || 4) === levelFilter; });
+        var pctMap = hsk5PercentById(articles);
         shown.forEach(function (a) {
           var li = el("li", "article-item");
           var btn = el("button", "article-link");
@@ -648,7 +675,10 @@
           var meta = el("span", "meta-row");
           meta.appendChild(el("span", "chip num", "Bài " + a.id));
           meta.appendChild(el("span", "chip", a.category || ""));
-          meta.appendChild(el("span", "chip" + ((a.level || 4) === 5 ? " lvl5" : ""), "HSK " + (a.level || 4)));
+          var lv = a.level || 4;
+          var lvText = "HSK " + lv;
+          if (lv === 5 && pctMap[a.id] != null) lvText += " · " + pctMap[a.id] + "%";
+          meta.appendChild(el("span", "chip" + (lv === 5 ? " lvl5" : ""), lvText));
           var d = el("span", null, formatDateShort(a.date));
           meta.appendChild(d);
           if (a.source_name) meta.appendChild(el("span", null, "· " + a.source_name));
@@ -676,7 +706,7 @@
       function loadList() {
         $("home-loading").hidden = false;
         $("home-error").hidden = true;
-        sbFetch("/rest/v1/articles?select=id,level,title_text,translation_title_vi,category,date,created_at_ms,source_name&order=id.desc&limit=100")
+        sbFetch("/rest/v1/articles?select=id,level,title_text,translation_title_vi,category,date,created_at_ms,source_name&order=id.desc&limit=500")
           .then(function (rows) {
             $("home-loading").hidden = true;
             lsSet(LS_LIST, rows);
@@ -1322,7 +1352,8 @@
           $("reader-loading").hidden = true;
           $("reader-body").hidden = false;
           $("r-category").textContent = article.category || "";
-          $("r-level").textContent = "HSK " + (article.level || 4);
+          var rPct = (article.level || 4) === 5 ? hsk5PercentFromRow(article) : null;
+          $("r-level").textContent = "HSK " + (article.level || 4) + (rPct != null ? " · " + rPct + "%" : "");
           $("r-level").className = "chip" + ((article.level || 4) === 5 ? " lvl5" : "");
           $("r-num").textContent = "Bài " + article.id;
           $("r-source").textContent = (article.source_name || "") + (article.source_pub_at ? " · " + formatPub(article.source_pub_at) : "");
