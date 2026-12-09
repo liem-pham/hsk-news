@@ -638,8 +638,10 @@
       var lastListRows = [];
       // Tag % HSK 5 cho mỗi bài HSK 5: bài tạo trước quy tắc cố định 20%
       // (2026-12-06 21:51 +07) theo thang cũ, mỗi 2 bài tăng 10 điểm
-      // (bài HSK 5 thứ 1-2 = 10%, 3-4 = 20%, ...); bài tạo sau đó cố định 20%.
+      // (bài HSK 5 thứ 1-2 = 10%, 3-4 = 20%, ...); bài tạo sau đó cố định 20%,
+      // rồi từ 2026-12-09 18:13 +07 cố định 30%.
       var HSK5_FIXED_SINCE_MS = 1796568692000;
+      var HSK5_FIXED30_SINCE_MS = 1796814828000;
       function hsk5PercentById(articles) {
         var map = {};
         var asc = articles.slice().sort(function (x, y) { return x.id - y.id; });
@@ -647,9 +649,13 @@
         asc.forEach(function (a) {
           if ((a.level || 4) !== 5) return;
           n++;
-          map[a.id] = (a.created_at_ms && a.created_at_ms > HSK5_FIXED_SINCE_MS)
-            ? 20
-            : Math.min(10 + 10 * Math.floor((n - 1) / 2), 100);
+          if (a.created_at_ms && a.created_at_ms > HSK5_FIXED30_SINCE_MS) {
+            map[a.id] = 30;
+          } else if (a.created_at_ms && a.created_at_ms > HSK5_FIXED_SINCE_MS) {
+            map[a.id] = 20;
+          } else {
+            map[a.id] = Math.min(10 + 10 * Math.floor((n - 1) / 2), 100);
+          }
         });
         return map;
       }
