@@ -84,7 +84,9 @@
       }
       .chip.cached { background: var(--gold); }
       .chip.lvl5 { background: var(--text); color: var(--bg); }
-      .level-filter { display: flex; gap: .4rem; margin: .7rem 0 0; }
+      .chip.read { background: var(--border); color: var(--dim); }
+      .article-item.read .article-title-zh { color: var(--dim); }
+      .level-filter { display: flex; gap: .4rem; margin: .7rem 0 0; flex-wrap: wrap; }
       .article-title-zh { display: block; margin-top: .45rem; font-size: 21px; line-height: 1.5; font-weight: 700; color: var(--text); }
       .article-title-vi { display: block; margin-top: .3rem; font-size: 14px; line-height: 1.55; color: var(--dim); }
 
@@ -311,6 +313,7 @@
           <button type="button" class="toggle-btn" id="filter-all" aria-pressed="true">Tất cả</button>
           <button type="button" class="toggle-btn" id="filter-hsk4" aria-pressed="false">HSK 4</button>
           <button type="button" class="toggle-btn" id="filter-hsk5" aria-pressed="false">HSK 5</button>
+          <button type="button" class="toggle-btn" id="toggle-hide-read" aria-pressed="false">Ẩn bài đã đọc</button>
         </div>
         <div id="home-loading">
           <div class="skel"><div style="width:35%"></div><div style="width:92%"></div><div style="width:70%"></div></div>
@@ -534,6 +537,8 @@
       var LS_SAVED = "docbao_public_saved_words_v1";
       var LS_LIST = "docbao_public_list_v1";
       var LS_ARTICLE_PREFIX = "docbao_public_article_";
+      var LS_READ = "docbao_public_read_ids_v1";
+      var LS_HIDE_READ = "docbao_public_hide_read_v1";
 
       function $(id) { return document.getElementById(id); }
       function el(tag, cls, text) {
@@ -550,6 +555,18 @@
         try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* full/blocked: cache is best-effort */ }
       }
       function lsDel(key) { try { localStorage.removeItem(key); } catch (e) {} }
+
+      /* ---------------- read state ---------------- */
+      function getReadMap() {
+        var arr = lsGet(LS_READ) || [];
+        var map = {};
+        arr.forEach(function (id) { map[id] = true; });
+        return map;
+      }
+      function markRead(id) {
+        var arr = lsGet(LS_READ) || [];
+        if (arr.indexOf(id) < 0) { arr.push(id); lsSet(LS_READ, arr); }
+      }
 
       function sbFetch(path) {
         return fetch(SUPABASE_URL + path, {
@@ -629,6 +646,7 @@
           renderSaved();
         } else {
           showView("home");
+          if (lastListRows.length) renderList(lastListRows, lastListFromCache);
         }
       }
       window.addEventListener("hashchange", route);
@@ -636,6 +654,8 @@
       /* ---------------- home list ---------------- */
       var levelFilter = 0;   // 0 = all, 4, 5
       var lastListRows = [];
+      var lastListFromCache = false;
+      var hideRead = !!lsGet(LS_HIDE_READ);
       // Tag % HSK 5 cho mỗi bài HSK 5: bài tạo trước quy tắc cố định 20%
       // (2026-12-06 21:51 +07) theo thang cũ, mỗi 2 bài tăng 10 điểm
       // (bài HSK 5 thứ 1-2 = 10%, 3-4 = 20%, ...); bài tạo sau đó cố định 20%,
@@ -671,10 +691,14 @@
       function renderList(articles, fromCache) {
         var ul = $("article-list");
         ul.innerHTML = "";
-        var shown = articles.filter(function (a) { return !levelFilter || (a.level || 4) === levelFilter; });
+        var readMap = getReadMap();
+        var inLevel = articles.filter(function (a) { return !levelFilter || (a.level || 4) === levelFilter; });
+        var readCount = inLevel.filter(function (a) { return readMap[a.id]; }).length;
+        var shown = hideRead ? inLevel.filter(function (a) { return !readMap[a.id]; }) : inLevel;
         var pctMap = hsk5PercentById(articles);
         shown.forEach(function (a) {
-          var li = el("li", "article-item");
+          var isRead = !!readMap[a.id];
+          var li = el("li", "article-item" + (isRead ? " read" : ""));
           var btn = el("button", "article-link");
           btn.type = "button";
           btn.setAttribute("aria-label", "Đọc bài: " + (a.title_text || ""));
@@ -685,6 +709,7 @@
           var lvText = "HSK " + lv;
           if (lv === 5 && pctMap[a.id] != null) lvText += " · " + pctMap[a.id] + "%";
           meta.appendChild(el("span", "chip" + (lv === 5 ? " lvl5" : ""), lvText));
+          if (isRead) meta.appendChild(el("span", "chip read", "Đã đọc"));
           var d = el("span", null, formatDateShort(a.date));
           meta.appendChild(d);
           if (a.source_name) meta.appendChild(el("span", null, "· " + a.source_name));
@@ -696,18 +721,32 @@
           li.appendChild(btn);
           ul.appendChild(li);
         });
-        $("home-sub").textContent = shown.length + " bài · Tin từ 中新网, viết lại theo trình độ HSK 4 và HSK 5. Bấm vào một bài để đọc.";
+        if (!shown.length && hideRead && readCount) {
+          var empty = el("li", "state-box", "Không còn bài chưa đọc. Tắt “Ẩn bài đã đọc” để xem lại các bài đã đọc.");
+          ul.appendChild(empty);
+        }
+        $("home-sub").textContent = shown.length + " bài" + (readCount ? " · " + readCount + " bài đã đọc" : "") + " · Tin từ 中新网, viết lại theo trình độ HSK 4 và HSK 5. Bấm vào một bài để đọc.";
       }
       function setLevelFilter(v) {
         levelFilter = v;
         $("filter-all").setAttribute("aria-pressed", v === 0 ? "true" : "false");
         $("filter-hsk4").setAttribute("aria-pressed", v === 4 ? "true" : "false");
         $("filter-hsk5").setAttribute("aria-pressed", v === 5 ? "true" : "false");
-        renderList(lastListRows, false);
+        renderList(lastListRows, lastListFromCache);
       }
       $("filter-all").addEventListener("click", function () { setLevelFilter(0); });
       $("filter-hsk4").addEventListener("click", function () { setLevelFilter(4); });
       $("filter-hsk5").addEventListener("click", function () { setLevelFilter(5); });
+      function syncHideReadBtn() {
+        $("toggle-hide-read").setAttribute("aria-pressed", hideRead ? "true" : "false");
+      }
+      $("toggle-hide-read").addEventListener("click", function () {
+        hideRead = !hideRead;
+        lsSet(LS_HIDE_READ, hideRead);
+        syncHideReadBtn();
+        renderList(lastListRows, lastListFromCache);
+      });
+      syncHideReadBtn();
 
       function loadList() {
         $("home-loading").hidden = false;
@@ -717,6 +756,7 @@
             $("home-loading").hidden = true;
             lsSet(LS_LIST, rows);
             lastListRows = rows;
+            lastListFromCache = false;
             renderList(rows, false);
           })
           .catch(function () {
@@ -724,6 +764,7 @@
             var cached = lsGet(LS_LIST);
             if (cached && cached.length) {
               lastListRows = cached;
+              lastListFromCache = true;
               renderList(cached, true);
             } else {
               $("home-error").hidden = false;
@@ -1355,6 +1396,7 @@
         articlePromise.then(function (row) {
           if (my !== openToken) return;
           article = row;
+          markRead(id);
           $("reader-loading").hidden = true;
           $("reader-body").hidden = false;
           $("r-category").textContent = article.category || "";
