@@ -55,14 +55,14 @@
         display: flex; align-items: center; gap: .5rem;
         padding: .9rem 0 .4rem;
       }
-      .topbar .brand { font-size: 13px; font-weight: 600; letter-spacing: .02em; color: var(--dim); }
+      .topbar .brand { font-size: 13px; font-weight: 600; letter-spacing: .02em; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .topbar .brand b { color: var(--accent); font-weight: 700; }
       .topbar .spacer { flex: 1; }
       .pill-btn {
         display: inline-flex; align-items: center; gap: .35rem;
         padding: .45rem .8rem; border: 1px solid var(--border); border-radius: 999px;
         font-size: 13px; font-weight: 600; color: var(--text); background: var(--surface);
-        min-height: 2.25rem;
+        min-height: 2.25rem; white-space: nowrap; flex-shrink: 0;
       }
       .pill-btn:active { background: var(--accent-soft); }
 
@@ -543,7 +543,7 @@
       var LS_LIST = "docbao_public_list_v1";
       var LS_ARTICLE_PREFIX = "docbao_public_article_";
       var LS_READ = "docbao_public_read_ids_v1";
-      var LS_HIDE_READ = "docbao_public_hide_read_v1";
+      var LS_HIDE_READ = "docbao_public_hide_read_v2";
 
       function $(id) { return document.getElementById(id); }
       function el(tag, cls, text) {
@@ -664,7 +664,7 @@
       var levelFilter = 0;   // 0 = all, 4, 5
       var lastListRows = [];
       var lastListFromCache = false;
-      var hideRead = !!lsGet(LS_HIDE_READ);
+      var hideRead = lsGet(LS_HIDE_READ) !== false;   // mặc định ẩn bài đã đọc
       // Tag % HSK 5 cho mỗi bài HSK 5: bài tạo trước quy tắc cố định 20%
       // (2026-12-06 21:51 +07) theo thang cũ, mỗi 2 bài tăng 10 điểm
       // (bài HSK 5 thứ 1-2 = 10%, 3-4 = 20%, ...); bài tạo sau đó cố định 20%,
