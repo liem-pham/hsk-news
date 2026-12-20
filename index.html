@@ -716,7 +716,9 @@
           meta.appendChild(el("span", "chip", a.category || ""));
           var lv = a.level || 4;
           var lvText = "HSK " + lv;
-          if (lv === 5 && pctMap[a.id] != null) lvText += " · " + pctMap[a.id] + "%";
+          var pct = lv === 5 ? hsk5PercentFromRow(a) : null;
+          if (pct == null) pct = pctMap[a.id];
+          if (lv === 5 && pct != null) lvText += " · " + pct + "%";
           meta.appendChild(el("span", "chip" + (lv === 5 ? " lvl5" : ""), lvText));
           if (isRead) meta.appendChild(el("span", "chip read", "Đã đọc"));
           var d = el("span", null, formatDateShort(a.date));
@@ -760,7 +762,7 @@
       function loadList() {
         $("home-loading").hidden = false;
         $("home-error").hidden = true;
-        sbFetch("/rest/v1/articles?select=id,level,title_text,translation_title_vi,category,date,created_at_ms,source_name&order=id.desc&limit=500")
+        sbFetch("/rest/v1/articles?select=id,level,title_text,translation_title_vi,category,date,created_at_ms,source_name,generation&order=id.desc&limit=500")
           .then(function (rows) {
             $("home-loading").hidden = true;
             lsSet(LS_LIST, rows);
