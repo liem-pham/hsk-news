@@ -85,6 +85,7 @@
       .chip.cached { background: var(--gold); }
       .chip.lvl5 { background: var(--text); color: var(--bg); }
       .chip.read { background: var(--border); color: var(--dim); }
+      .chip.exercise { background: var(--gold); font-weight: 700; }
       .article-item.read .article-title-zh { color: var(--dim); }
       .read-btn { width: 100%; padding: .8rem; font-size: 15px; }
       .level-filter { display: flex; gap: .4rem; margin: .7rem 0 0; flex-wrap: wrap; }
@@ -315,6 +316,7 @@
           <button type="button" class="toggle-btn" id="filter-hsk4" aria-pressed="false">HSK 4</button>
           <button type="button" class="toggle-btn" id="filter-hsk5" aria-pressed="false">HSK 5</button>
           <button type="button" class="toggle-btn" id="toggle-hide-read" aria-pressed="false">Ẩn bài đã đọc</button>
+          <button type="button" class="toggle-btn" id="toggle-hide-exercise" aria-pressed="false">Ẩn bài tập</button>
         </div>
         <div id="home-loading">
           <div class="skel"><div style="width:35%"></div><div style="width:92%"></div><div style="width:70%"></div></div>
@@ -544,6 +546,7 @@
       var LS_ARTICLE_PREFIX = "docbao_public_article_";
       var LS_READ = "docbao_public_read_ids_v1";
       var LS_HIDE_READ = "docbao_public_hide_read_v2";
+      var LS_HIDE_EXERCISE = "docbao_public_hide_exercise_v1";
 
       function $(id) { return document.getElementById(id); }
       function el(tag, cls, text) {
@@ -665,6 +668,11 @@
       var lastListRows = [];
       var lastListFromCache = false;
       var hideRead = lsGet(LS_HIDE_READ) !== false;   // mặc định ẩn bài đã đọc
+      var hideExercise = lsGet(LS_HIDE_EXERCISE) === true;   // mặc định hiện bài tập
+      function isExercise(a) {
+        var c = (a && a.category) || "";
+        return c.indexOf("Bài đọc") === 0 || c.indexOf("Bài tập") === 0;
+      }
       // Tag % HSK 5 cho mỗi bài HSK 5: bài tạo trước quy tắc cố định 20%
       // (2026-12-06 21:51 +07) theo thang cũ, mỗi 2 bài tăng 10 điểm
       // (bài HSK 5 thứ 1-2 = 10%, 3-4 = 20%, ...); bài tạo sau đó cố định 20%,
@@ -704,6 +712,7 @@
         var inLevel = articles.filter(function (a) { return !levelFilter || (a.level || 4) === levelFilter; });
         var readCount = inLevel.filter(function (a) { return readMap[a.id]; }).length;
         var shown = hideRead ? inLevel.filter(function (a) { return !readMap[a.id]; }) : inLevel;
+        if (hideExercise) shown = shown.filter(function (a) { return !isExercise(a); });
         var pctMap = hsk5PercentById(articles);
         shown.forEach(function (a) {
           var isRead = !!readMap[a.id];
@@ -713,6 +722,7 @@
           btn.setAttribute("aria-label", "Đọc bài: " + (a.title_text || ""));
           var meta = el("span", "meta-row");
           meta.appendChild(el("span", "chip num", "Bài " + a.id));
+          if (isExercise(a)) meta.appendChild(el("span", "chip exercise", "Bài tập"));
           meta.appendChild(el("span", "chip", a.category || ""));
           var lv = a.level || 4;
           var lvText = "HSK " + lv;
@@ -758,6 +768,16 @@
         renderList(lastListRows, lastListFromCache);
       });
       syncHideReadBtn();
+      function syncHideExerciseBtn() {
+        $("toggle-hide-exercise").setAttribute("aria-pressed", hideExercise ? "true" : "false");
+      }
+      $("toggle-hide-exercise").addEventListener("click", function () {
+        hideExercise = !hideExercise;
+        lsSet(LS_HIDE_EXERCISE, hideExercise);
+        syncHideExerciseBtn();
+        renderList(lastListRows, lastListFromCache);
+      });
+      syncHideExerciseBtn();
 
       function loadList() {
         $("home-loading").hidden = false;
@@ -1410,7 +1430,8 @@
           syncReadBtn();
           $("reader-loading").hidden = true;
           $("reader-body").hidden = false;
-          $("r-category").textContent = article.category || "";
+          $("r-category").textContent = (isExercise(article) ? "Bài tập · " : "") + (article.category || "");
+          $("r-category").className = "chip" + (isExercise(article) ? " exercise" : "");
           var rPct = (article.level || 4) === 5 ? hsk5PercentFromRow(article) : null;
           $("r-level").textContent = "HSK " + (article.level || 4) + (rPct != null ? " · " + rPct + "%" : "");
           $("r-level").className = "chip" + ((article.level || 4) === 5 ? " lvl5" : "");
